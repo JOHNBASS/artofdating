@@ -96,7 +96,7 @@ export const mystery = {
     { id: 'read1', part: 'in', title: '讀第一幕（上）', minutes: 4, desc: '用手機讀自己的劇本：你是誰、開場要先做的兩件事；讀到「停在這裡」就停' },
     { id: 'icebreak', part: 'in', title: '角色破冰', minutes: 12, desc: '社團點名、點一杯當年的飲料、「你還記得嗎？」、合照還原' },
     { id: 'read1b', part: 'in', title: '讀第一幕（下）', minutes: 6, desc: '老闆說「請繼續回憶」，按「繼續讀」：你的故事、你的秘密，和你跟每個人的關係' },
-    { id: 'reunion', part: 'play', title: '重逢，打開膠囊', minutes: 6, desc: '一起解開膠囊的密碼鎖，第七封信被唸出來' },
+    { id: 'reunion', part: 'play', title: '重逢，打開膠囊', minutes: 6, desc: '老闆點名，每個人說一句重逢的第一句話；一起解開膠囊的密碼鎖，第七封信被唸出來' },
     { id: 'round1', part: 'play', title: '第一輪：下午茶與小劇場', minutes: 24, desc: '三段小劇場、「猜，還是問？」、問題卡、私聊' },
     { id: 'read2', part: 'play', title: '讀第二幕', minutes: 6, desc: '想起畢業那天的事，和手機裡那則沒傳出去的訊息' },
     { id: 'round2', part: 'play', title: '第二輪：小劇場與搜證', minutes: 26, desc: '三段小劇場，十年前那一架重來一次；新的線索、私聊' },
