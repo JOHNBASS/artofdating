@@ -18,10 +18,10 @@ const pub = {
 };
 ---
 
-<Base title={`DM 控制台・${mystery.title}`} private description="劇本殺版《沒寄出的信》DM 控制台。">
+<Base title={`DM 控制台・${mystery.title}`} private description="劇本殺《沒寄出的信》DM 控制台。">
   <section class="wrap-wide dm">
     <div data-gate class="dm-gate">
-      <p class="mx-eyebrow">劇本殺版《{mystery.title}》</p>
+      <p class="mx-eyebrow">劇本殺《{mystery.title}》</p>
       <h1>DM 控制台</h1>
       <p class="mx-lead">這裡有完整的真相、每個角色的劇本和密碼。請輸入 DM 密碼。</p>
       <form class="mx-lock" data-gate-form>
@@ -602,12 +602,25 @@ const pub = {
   };
 
   const fresh = () => ({ phase: 0, remaining: pub.phases[0].minutes * 60, running: false, endAt: 0, checks: {}, truths: {}, tab: 'flow', role: pub.roles[0].id, host: pub.hostGender });
+  // 讀上次存的狀態。劇本改版後（角色改名、流程段數改變），舊的狀態可能指到不存在的角色或段落，
+  // 那樣整個控制台會畫不出來（一片空白），所以對不上的就換回預設值
+  const TABS = ['flow', 'clues', 'endings', 'truth', 'scripts', 'keys'];
   let S = (() => {
+    let s;
     try {
-      return { ...fresh(), ...JSON.parse(store.get(STATE_KEY)) };
+      s = { ...fresh(), ...JSON.parse(store.get(STATE_KEY)) };
     } catch {
       return fresh();
     }
+    if (!pub.roles.some((r) => r.id === s.role)) s.role = pub.roles[0].id;
+    if (!Number.isInteger(s.phase) || s.phase < 0 || s.phase >= pub.phases.length) {
+      s.phase = 0;
+      s.remaining = pub.phases[0].minutes * 60;
+      s.running = false;
+    }
+    if (!TABS.includes(s.tab)) s.tab = 'flow';
+    if (!pub.hosts[s.host]) s.host = pub.hostGender;
+    return s;
   })();
   const saveState = () => store.set(STATE_KEY, JSON.stringify(S));
 

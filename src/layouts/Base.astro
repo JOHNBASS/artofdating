@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
 import { url } from '../scripts/paths.js';
-import { schedule } from '../data/sessions.js';
 import { siteConfig, absUrl } from '../data/site.js';
 
 interface Props {
@@ -15,7 +14,7 @@ interface Props {
 
 const {
   title,
-  description = `關係練習室：給單身者的五堂關係課。每次${schedule.meal ? `先一起吃${schedule.meal}，再` : '圍著同一張桌子，'}練習聆聽、吵架、選擇、靠近與冒險。`,
+  description = `關係練習室：給單身的情感劇本殺《沒寄出的信》和五堂關係課。在角色裡、在練習裡，學會聆聽、吵架、選擇、靠近與冒險。`,
   image = 'share.jpg',
   private: isPrivate = false,
 } = Astro.props;
@@ -107,7 +106,7 @@ const nav = [
     <footer class="site-footer">
       <div class="wrap-wide">
         <p>
-          關係練習室 · 給單身者的五堂關係課
+          關係練習室 · 給單身的情感劇本殺與五堂關係課
           <br />
           <span class="muted small">你在本站填寫的內容只儲存在你自己的瀏覽器裡，不會上傳到任何地方。</span>
         </p>

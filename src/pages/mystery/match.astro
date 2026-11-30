@@ -90,7 +90,7 @@ const total = matchQuestions.length + 1;
       <ul class="why" data-r-why></ul>
       <h2>第二、第三順位</h2>
       <ol class="next" data-r-next></ol>
-      <p class="muted small">最後由主辦人分角色，會盡量照你的結果；兩個人最適合同一個角色時，會參考第二、第三順位。角色會在活動前兩天公布。</p>
+      <p class="muted small">最後由主辦人分角色，會盡量照你的結果；兩個人最適合同一個角色時，會參考第二、第三順位。角色依本人性別分配，不反串，活動前兩天公布。</p>
       <div class="mx-actions">
         <a class="btn btn-primary" data-line target="_blank" rel="noopener">用 LINE 傳給主辦人</a>
         <button type="button" data-copy>複製結果</button>
@@ -114,7 +114,7 @@ const total = matchQuestions.length + 1;
   const steps = Array.from(root.querySelectorAll<HTMLElement>('[data-step]'));
   const qCount = root.querySelectorAll('[data-step^="q"]').length - 1;
 
-  let gender = 'any';
+  let gender = '男';
   let answers: number[] = [];
   let message = '';
 
@@ -157,7 +157,7 @@ const total = matchQuestions.length + 1;
   $('[data-restart]').addEventListener('click', () => show('intro'));
 
   function finish() {
-    const allowed = roles.filter((r) => gender === 'any' || r.gender === gender).map((r) => r.id);
+    const allowed = roles.filter((r) => r.gender === gender).map((r) => r.id);
     const ranked = rankRoles(answers, allowed);
     const byId = Object.fromEntries(roles.map((r) => [r.id, r]));
     const top = byId[ranked[0].id];
@@ -191,11 +191,11 @@ const total = matchQuestions.length + 1;
     });
 
     const name = $<HTMLInputElement>('[data-name]').value.trim() || '（沒有填名字）';
-    const want = gender === 'any' ? '都可以' : `${gender}生角色`;
+    const want = `${gender}生`;
     message = [
       `【${title}｜角色問卷】`,
       `我是：${name}`,
-      `想演：${want}`,
+      `性別：${want}`,
       `最適合：${ranked
         .slice(0, 3)
         .map((r, i) => `${i + 1}. ${byId[r.id].name}`)
