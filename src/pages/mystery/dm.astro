@@ -1092,6 +1092,7 @@ const pub = {
     }
     const turns = {
       reunion: { title: '重逢的第一句話', order: D.reunionOrder },
+      love: { title: '十年後的感情近況', order: D.loveOrder || D.reunionOrder },
       send: { title: '送出時刻', order: D.sendOrder || D.endingOrder },
       ending: { title: '結局小劇場', order: D.endingOrder },
     };
@@ -1122,9 +1123,13 @@ const pub = {
       panel.innerHTML = '<p class="muted">連線功能沒有打開（src/data/live.js 的網址是空的）。遊戲照常進行。</p>';
       return;
     }
-    const sceneBtns = Object.entries(D.sceneLines)
-      .map(([sid, sc]) => `<button type="button" data-cue-start="scene:${sid}"><span class="no">${sc.no}</span>${sc.title}<small>${sc.round}</small></button>`)
-      .join('');
+    const sceneBtn = ([sid, sc]) => `<button type="button" data-cue-start="scene:${sid}"><span class="no">${sc.no}</span>${sc.title}<small>${sc.round}</small></button>`;
+    const scenesOf = (round) => Object.entries(D.sceneLines).filter(([, sc]) => plain(sc.round) === round);
+    // 照當天的順序：第一輪的小劇場 → 十年後的感情近況 → 第二輪的小劇場
+    const sceneBtns =
+      scenesOf('第一輪').map(sceneBtn).join('') +
+      (D.loveOrder ? `<button type="button" data-cue-start="turns:love"><span class="no">聊</span>十年後的感情近況<small>依序說</small></button>` : '') +
+      Object.entries(D.sceneLines).filter(([, sc]) => plain(sc.round) !== '第一輪').map(sceneBtn).join('');
     panel.innerHTML = `
       <div class="dm-live">
         <section class="mx-card">

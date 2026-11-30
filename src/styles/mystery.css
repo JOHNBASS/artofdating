@@ -488,6 +488,26 @@
   margin: 0.6em 0 0;
 }
 
+/* 演完先討論 */
+.scene-talk {
+  margin: 0.9em 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+.scene-talk .k {
+  margin: 0 0 0.3em;
+  font-weight: 700;
+  color: var(--accent);
+}
+.scene-talk ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.scene-talk li {
+  margin: 0.2em 0;
+}
+
 .scene-lines {
   border-top: 1px dashed var(--line);
   padding-top: 0.5em;

@@ -131,7 +131,11 @@ const sceneHtml = (sid, me = null) => {
       return `<p class="line${mine ? ' is-mine' : ''}${os ? ' is-os' : ''}" data-ln="${i}" data-who="${esc(who)}"><span class="who">${name}</span>${mine ? `<strong>${inline(text)}</strong>` : `<span>${inline(text)}</span>`}</p>`;
     })
     .join('');
-  return `<div class="scene" data-scene="${esc(sid)}"><p class="scene-when">${inline(sc.when)}</p><p class="scene-setup">${inline(sc.setup)}</p><div class="scene-lines">${lines}</div>${sc.end ? `<p class="scene-end">${inline(sc.end)}</p>` : ''}</div>`;
+  // 演完先討論：小劇場結束後，大家一起討論的題目（再往下一段）
+  const talk = sc.talk?.prompts?.length
+    ? `<div class="scene-talk"><p class="k">演完，大家先討論${sc.talk.min ? `（約 ${sc.talk.min} 分鐘）` : ''}</p><ul>${sc.talk.prompts.map((q) => `<li>${inline(q)}</li>`).join('')}</ul></div>`
+    : '';
+  return `<div class="scene" data-scene="${esc(sid)}"><p class="scene-when">${inline(sc.when)}</p><p class="scene-setup">${inline(sc.setup)}</p><div class="scene-lines">${lines}</div>${sc.end ? `<p class="scene-end">${inline(sc.end)}</p>` : ''}${talk}</div>`;
 };
 for (const [sid, sc] of Object.entries(dm.sceneScripts || {})) {
   const speakers = new Set(sc.lines.map(([w]) => w).filter(Boolean));
@@ -198,9 +202,11 @@ for (const id of roleIds) for (const g of dm.choices[id] || []) for (const o of 
 check(dm.endingOrder.length === roleIds.length && roleIds.every((id) => dm.endingOrder.includes(id)), 'endingOrder 要剛好列出六個角色');
 check(dm.reunionOrder?.length === roleIds.length && roleIds.every((id) => dm.reunionOrder.includes(id)), 'reunionOrder 要剛好列出六個角色');
 check(dm.sendOrder?.length === roleIds.length && roleIds.every((id) => dm.sendOrder.includes(id)), 'sendOrder（送出時刻點名的順序）要剛好列出六個角色');
+check(dm.loveOrder?.length === roleIds.length && roleIds.every((id) => dm.loveOrder.includes(id)), 'loveOrder（十年後的感情近況輪流說的順序）要剛好列出六個角色');
 // 小劇場同步會用標題找到「重逢的第一句話」和「結局小劇場」
 for (const id of roleIds) {
   check(scripts[id][1]?.includes('<h3>重逢的第一句話</h3>'), `${id}.md 第一幕要有「### 重逢的第一句話」`);
+  check(scripts[id][1]?.includes('<h3>十年後的感情近況</h3>'), `${id}.md 第一幕要有「### 十年後的感情近況」`);
   check(scripts[id][3]?.includes('<h3>送出時刻</h3>'), `${id}.md 第三幕要有「### 送出時刻」`);
   check(scripts[id][3]?.includes('<h3>結局小劇場</h3>'), `${id}.md 第三幕要有「### 結局小劇場」`);
 }
@@ -243,6 +249,7 @@ const dmData = {
   endingOrder: dm.endingOrder,
   reunionOrder: dm.reunionOrder,
   sendOrder: dm.sendOrder,
+  loveOrder: dm.loveOrder,
   room,
   // 小劇場同步用：每一段的台詞（誰說、說什麼）
   sceneLines: Object.fromEntries(

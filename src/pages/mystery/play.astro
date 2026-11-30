@@ -454,7 +454,7 @@ const publicRoles = Object.fromEntries(
       const sc = $(`[data-player] [data-scene="${cue.id}"]`);
       return sc ? $(`[data-ln="${cue.line}"]`, sc) || sc : null;
     }
-    return findHeading({ reunion: '重逢的第一句話', send: '送出時刻' }[cue.id] || '結局小劇場');
+    return findHeading({ reunion: '重逢的第一句話', love: '十年後的感情近況', send: '送出時刻' }[cue.id] || '結局小劇場');
   }
 
   function renderCue() {
