@@ -93,7 +93,7 @@ const clueById = Object.fromEntries(dm.clues.map((c) => [c.id, c]));
 const clueHtml = (c) =>
   `<div class="clue"><p class="clue-id">${esc(c.id)}</p><h4>${inline(c.title)}</h4>${md(c.text)}</div>`;
 const letterHtml = (id) => `<blockquote class="letter">${md(dm.letters[id])}</blockquote>`;
-// 手機裡那則沒傳出去的訊息（第二幕出現，第三幕「送出時刻」對空椅子唸）
+// 手機裡那則沒傳出去的訊息（第二幕出現，第三幕「送出時刻」輪流坐到前面唸給大家聽）
 const unsentHtml = (id) =>
   dm.unsent?.[id]
     ? `<div class="mx-unsent"><p class="to">給：${inline(dm.unsent[id].to)}</p><p class="msg">${inline(dm.unsent[id].text)}</p><p class="state">未傳送</p></div>`
@@ -197,9 +197,11 @@ for (const p of mystery.phases) check(dm.phases[p.id], `dm.mjs 的 phases 少了
 for (const id of roleIds) for (const g of dm.choices[id] || []) for (const o of g.options) check(o.perform, `${id} 的選項 ${o.id} 少了 perform（結局台詞）`);
 check(dm.endingOrder.length === roleIds.length && roleIds.every((id) => dm.endingOrder.includes(id)), 'endingOrder 要剛好列出六個角色');
 check(dm.reunionOrder?.length === roleIds.length && roleIds.every((id) => dm.reunionOrder.includes(id)), 'reunionOrder 要剛好列出六個角色');
+check(dm.sendOrder?.length === roleIds.length && roleIds.every((id) => dm.sendOrder.includes(id)), 'sendOrder（送出時刻點名的順序）要剛好列出六個角色');
 // 小劇場同步會用標題找到「重逢的第一句話」和「結局小劇場」
 for (const id of roleIds) {
   check(scripts[id][1]?.includes('<h3>重逢的第一句話</h3>'), `${id}.md 第一幕要有「### 重逢的第一句話」`);
+  check(scripts[id][3]?.includes('<h3>送出時刻</h3>'), `${id}.md 第三幕要有「### 送出時刻」`);
   check(scripts[id][3]?.includes('<h3>結局小劇場</h3>'), `${id}.md 第三幕要有「### 結局小劇場」`);
 }
 check(dm.truths?.length && dm.epilogues?.length, 'dm.mjs 要有 truths（還原清單）和 epilogues（最後一句話）');
@@ -240,6 +242,7 @@ const dmData = {
   ),
   endingOrder: dm.endingOrder,
   reunionOrder: dm.reunionOrder,
+  sendOrder: dm.sendOrder,
   room,
   // 小劇場同步用：每一段的台詞（誰說、說什麼）
   sceneLines: Object.fromEntries(
