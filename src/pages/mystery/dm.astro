@@ -757,8 +757,10 @@ const pub = {
         return `<figure class="mx-role-cover is-small"><img src="${r.cover}" alt="${esc(r.alt)}" width="600" height="900" /><figcaption><strong>${esc(r.name)}</strong><span>${esc(r.blurb)}</span></figcaption></figure>`;
       })()}
       ${[1, 2, 3].map((n) => `<details class="mx-act"${n === 1 ? ' open' : ''}><summary>${esc(roleName[id])}・第${'一二三'[n - 1]}幕</summary><div class="body mx-script">${D.scripts[id][n]}</div></details>`).join('')}`;
-    // DM 看得到每個結局選項的台詞
+    // DM 看得到每個結局選項的台詞，也看得到斷點後面的每一段
     $$('[data-panel="scripts"] [data-perform]').forEach((el) => (el.hidden = false));
+    $$('[data-panel="scripts"] [data-chunk]').forEach((el) => (el.hidden = false));
+    $$('[data-panel="scripts"] [data-continue]').forEach((el) => (el.hidden = true));
   }
 
   // ---------- 密碼與列印 ----------

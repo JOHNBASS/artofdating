@@ -579,3 +579,43 @@
     gap: 0;
   }
 }
+
+/* 斷點：讀到這裡先停，互動完按「繼續讀」 */
+.mx-break {
+  margin: 1.4em 0;
+  padding: 16px 18px;
+  border: 2px dashed var(--accent);
+  border-radius: 14px;
+  background: var(--accent-soft);
+  text-align: center;
+}
+.mx-break .k {
+  margin: 0 0 0.3em;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent);
+}
+.mx-break p {
+  margin: 0 0 0.8em;
+}
+.mx-break.is-done {
+  border-style: solid;
+  border-color: var(--line);
+  background: var(--surface-2);
+  padding: 8px 14px;
+}
+.mx-break.is-done p:not(.k),
+.mx-break.is-done button {
+  display: none;
+}
+.mx-break.is-done .k {
+  margin: 0;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.mx-break.is-done .k::after {
+  content: '：已繼續';
+}
+.mx-chunk[hidden] {
+  display: none;
+}

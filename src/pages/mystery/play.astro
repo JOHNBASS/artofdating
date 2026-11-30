@@ -166,9 +166,32 @@ const publicRoles = Object.fromEntries(
     return tries.find(([, v]) => v) || null;
   }
 
+  // 斷點：每一幕切成幾段。讀到「停在這裡」先停，互動完按「繼續讀」打開下一段；讀到第幾段記在這支手機
+  function openChunk(el, n, k, scroll = false) {
+    const chunk = $(`[data-chunk="${k}"]`, el);
+    if (!chunk) return;
+    chunk.hidden = false;
+    const brk = $(`[data-break="${k}"]`, el);
+    if (brk) brk.classList.add('is-done');
+    if (scroll) chunk.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function setupBreaks(el, n) {
+    const done = state.breaks?.[n] || 0;
+    for (let k = 1; k <= done; k++) openChunk(el, n, k);
+    el.querySelectorAll('[data-continue]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        const k = Number(btn.dataset.continue);
+        openChunk(el, n, k, true);
+        state.breaks = { ...(state.breaks || {}), [n]: Math.max(state.breaks?.[n] || 0, k) };
+        save(state);
+      }),
+    );
+  }
+
   function showAct(n, html) {
     const el = $(`[data-act="${n}"]`);
     $('[data-body]', el).innerHTML = fillHost(html, host());
+    setupBreaks(el, n);
     restoreChoices(el);
     el.classList.remove('is-locked');
     $('[data-state]', el).textContent = '';

@@ -3,7 +3,8 @@
 // 讀 private/沒寄出的信/（不進 git）裡的劇本、DM 稿、密碼，
 // 加密後寫到 src/data/mystery-sealed.json。這個輸出檔可以公開上傳，沒有密碼看不到內容。
 //
-//   roles/<角色 id>.md   每個角色的劇本，用「## 第一幕／## 第二幕／## 第三幕」分幕
+//   roles/<角色 id>.md   每個角色的劇本，用「## 第一幕／## 第二幕／## 第三幕」分幕；
+//                        每一幕用 {{斷點:提示}} 切段，玩家讀到斷點先停，互動完按「繼續讀」
 //   dm.mjs               老闆（梅姐）台詞、線索卡、信、沒傳出去的訊息、選擇與結局、真相、行前準備
 //   passwords.json       DM 密碼、角色代碼、第二三幕密碼
 import { readFile, writeFile, access } from 'node:fs/promises';
@@ -165,6 +166,17 @@ for (const id of roleIds) {
         check(clueById[cid], `${id}.md 用到不存在的線索 ${cid}`);
         return clueById[cid] ? clueHtml(clueById[cid]) : '';
       });
+    // 斷點：{{斷點:提示文字}}（單獨一行）。讀到這裡先停，大家一起互動完、梅姐說「繼續讀」，玩家按按鈕才看到下一段
+    const pieces = html.split(/<p>\{\{斷點:(.+?)\}\}<\/p>/);
+    if (pieces.length > 1) {
+      let out = `<div class="mx-chunk" data-chunk="0">${pieces[0]}</div>`;
+      for (let i = 1; i < pieces.length; i += 2) {
+        const k = (i + 1) / 2;
+        out += `<div class="mx-break" data-break="${k}"><p class="k">停在這裡</p><p>${pieces[i]}</p><button type="button" class="btn-primary" data-continue="${k}">我做完了，繼續讀</button></div><div class="mx-chunk" data-chunk="${k}" hidden>${pieces[i + 1]}</div>`;
+      }
+      html = out;
+    }
+    check(pieces.length > 1, `${id}.md 第 ${n} 幕沒有斷點（{{斷點:⋯}}）`);
     check(!/\{\{(?!HOST)/.test(html), `${id}.md 第 ${n} 幕有沒換掉的 {{⋯}}（要單獨一行）`);
     scripts[id][n] = toHostTokens(html);
   }
