@@ -5,7 +5,7 @@
 //
 //   roles/<角色 id>.md   每個角色的劇本，用「## 第一幕／## 第二幕／## 第三幕」分幕；
 //                        每一幕用 {{斷點:提示}} 切段，玩家讀到斷點先停，互動完按「繼續讀」
-//   dm.mjs               老闆（梅姐）台詞、線索卡、信、沒傳出去的訊息、選擇與結局、真相、行前準備
+//   dm.mjs               老闆（梅姐）台詞、線索卡、信、沒傳出去的訊息、選擇與結局、真相、行前準備、每一段的 BGM
 //   passwords.json       DM 密碼、角色代碼、第二三幕密碼
 import { readFile, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
@@ -193,6 +193,18 @@ for (const id of roleIds) for (const g of dm.choices[id] || []) for (const o of 
 check(dm.endingOrder.length === roleIds.length && roleIds.every((id) => dm.endingOrder.includes(id)), 'endingOrder 要剛好列出六個角色');
 check(dm.truths?.length && dm.epilogues?.length, 'dm.mjs 要有 truths（還原清單）和 epilogues（最後一句話）');
 
+// BGM：每一段都要有音樂，曲目 key 要存在，網址要是 YouTube 影片
+const ytUrl = /^https:\/\/www\.youtube\.com\/watch\?v=[\w-]{11}$/;
+if (dm.bgm) {
+  for (const [k, t] of Object.entries(dm.bgm.tracks)) check(t.title && ytUrl.test(t.url), `bgm.tracks.${k} 要有 title 和 YouTube 網址`);
+  for (const p of mystery.phases) check(dm.bgm.cues[p.id]?.length, `bgm.cues 少了「${p.title}」（${p.id}）`);
+  for (const [k, cues] of Object.entries(dm.bgm.cues)) {
+    check(mystery.phases.some((p) => p.id === k), `bgm.cues.${k} 不是流程裡的段落`);
+    for (const [when, key] of cues) check(!key || dm.bgm.tracks[key], `bgm.cues.${k}「${when}」用到不存在的曲目 ${key}`);
+  }
+  for (const s of dm.bgm.playlist || []) check(s.title && ytUrl.test(s.url), `社團歌單「${s.title}」要有 YouTube 網址`);
+}
+
 if (problems.length) {
   console.error('劇本有問題，沒有加密：\n- ' + problems.join('\n- '));
   process.exit(1);
@@ -220,6 +232,14 @@ const dmData = {
   sceneHtml: Object.fromEntries(Object.keys(dm.sceneScripts || {}).map((sid) => [sid, sceneHtml(sid)])),
   truths: dm.truths.map((t) => ({ id: t.id, text: inline(t.text), hint: inline(t.hint) })),
   epilogues: dm.epilogues.map((e) => ({ min: e.min, title: inline(e.title), text: inline(e.text) })),
+  bgm: dm.bgm
+    ? {
+        tracks: Object.fromEntries(Object.entries(dm.bgm.tracks).map(([k, t]) => [k, { title: inline(t.title), len: inline(t.len || ''), url: t.url, cc: !!t.cc }])),
+        cues: Object.fromEntries(Object.entries(dm.bgm.cues).map(([k, cues]) => [k, cues.map(([when, track, how]) => ({ when: inline(when), track: track || null, how: inline(how || '') }))])),
+        playlist: (dm.bgm.playlist || []).map((s) => ({ title: inline(s.title), year: s.year, url: s.url })),
+        tips: (dm.bgm.tips || []).map(inline),
+      }
+    : null,
   phases: Object.fromEntries(
     Object.entries(dm.phases).map(([k, p]) => [k, { say: (p.say || []).map(inline), do: (p.do || []).map(inline), tips: (p.tips || []).map(inline) }]),
   ),

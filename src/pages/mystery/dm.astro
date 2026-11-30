@@ -419,6 +419,73 @@ const pub = {
     color: var(--ink-soft);
     font-size: 0.95rem;
   }
+  .dm-bgm,
+  .dm-playlist {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    margin: 0 0 4px;
+  }
+  .dm-bgm {
+    list-style: none;
+  }
+  .dm-bgm li {
+    margin: 0;
+    padding: 8px 12px;
+    background: var(--gold-soft);
+    border-radius: 10px;
+    display: grid;
+    gap: 2px;
+  }
+  .dm-bgm .when {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .dm-bgm .what,
+  .dm-playlist li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 8px;
+  }
+  .dm-bgm a,
+  .dm-playlist a {
+    font-weight: 700;
+    color: var(--accent);
+    overflow-wrap: anywhere;
+  }
+  .dm-bgm .len,
+  .dm-playlist .len {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+  .dm-bgm .cc {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 0 6px;
+    border: 1px solid var(--gold);
+    border-radius: 999px;
+    color: var(--gold);
+  }
+  .dm-bgm .off {
+    color: var(--ink-soft);
+  }
+  .dm-bgm .how {
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+  }
+  .dm-playlist {
+    padding-left: 1.6em;
+  }
+  .dm-sub {
+    font-size: 1rem;
+    margin: 18px 0 4px;
+  }
+  .dm-copy {
+    width: 100%;
+    font-size: 0.85rem;
+  }
   .dm-npc {
     margin: 0 0 12px;
   }
@@ -656,11 +723,60 @@ const pub = {
   }
 
   // ---------- 流程 ----------
+  // 每一段的音樂：點曲名開 YouTube（另開分頁）
+  function bgmList(id) {
+    const cues = D.bgm?.cues?.[id];
+    if (!cues?.length) return '';
+    const items = cues.map((c) => {
+      const t = c.track ? D.bgm.tracks[c.track] : null;
+      const what = t
+        ? `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">▶ ${t.title}</a><span class="len">${t.len}</span>${t.cc ? '<span class="cc" title="CC BY 4.0，要寫出處">CC</span>' : ''}`
+        : '<span class="off">不放音樂</span>';
+      return `<li><span class="when">${c.when}</span><span class="what">${what}</span>${c.how ? `<span class="how">${c.how}</span>` : ''}</li>`;
+    });
+    return `<h3>音樂</h3><ul class="dm-bgm">${items.join('')}</ul>`;
+  }
+
+  function playlistText() {
+    const plain = (h) => {
+      const d = document.createElement('div');
+      d.innerHTML = h;
+      return d.textContent;
+    };
+    return ['社團歌單（2012–2016）', ...D.bgm.playlist.map((x, i) => `${i + 1}. ${plain(x.title)}（${x.year}）${x.url}`)].join('\n');
+  }
+
+  async function copyPlaylist(btn) {
+    const text = playlistText();
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = '已複製，貼到 LINE 群組就好';
+      setTimeout(() => (btn.textContent = '複製歌單'), 2500);
+    } catch {
+      // 不能用剪貼簿（例如不是 https）：顯示文字讓 DM 自己複製
+      const box = $('[data-playlist-text]');
+      box.value = text;
+      box.hidden = false;
+      box.select();
+    }
+  }
+
   function renderFlow() {
     const prep = D.prep?.length
       ? `<details class="dm-npc mx-card"><summary>行前準備（活動前一週開始）</summary><ul class="dm-facts">${D.prep.map((t) => `<li>${t}</li>`).join('')}</ul></details>`
       : '';
-    const npc = prep + `<details class="dm-npc mx-card"><summary>${esc(host().name)}：被問到才說的事</summary>
+    const B = D.bgm;
+    const music = B
+      ? `<details class="dm-npc mx-card"><summary>音樂：放音樂的方法、社團歌單</summary>
+      <p class="muted">每一段要放的音樂，列在那一段打開後的「音樂」裡，點曲名就會開 YouTube。</p>
+      <ul class="dm-facts">${B.tips.map((t) => `<li>${t}</li>`).join('')}</ul>
+      <h3 class="dm-sub">社團歌單（2012–2016）</h3>
+      <p class="muted">D-2 貼到 LINE 群組。第一首是主題曲：開場放一次，結局演完再放一次。</p>
+      <ol class="dm-playlist">${B.playlist.map((x) => `<li><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${x.title}</a><span class="len">${esc(x.year)}</span></li>`).join('')}</ol>
+      <p><button type="button" data-copy-playlist>複製歌單</button></p>
+      <textarea class="dm-copy" readonly hidden data-playlist-text></textarea></details>`
+      : '';
+    const npc = prep + music + `<details class="dm-npc mx-card"><summary>${esc(host().name)}：被問到才說的事</summary>
       <p class="muted">${esc(D.npc.persona)}</p>
       <ul class="dm-facts">${D.npc.facts.map((f) => `<li><span class="topic">話題：${f.topic}</span>${f.say}</li>`).join('')}</ul></details>
       <details class="dm-npc mx-card"><summary>小劇場一覽（玩家自己演，台詞在各自的劇本裡）</summary>
@@ -681,6 +797,7 @@ const pub = {
           <summary><span class="dm-time">${p.time}–${p.end}</span><strong>${esc(p.title)}</strong><span class="dm-min">${p.minutes} 分</span></summary>
           <div class="dm-phase-body">
             <button type="button" class="btn-primary" data-start="${i}">${cur ? '重新計時這一段' : '開始這一段'}</button>
+            ${bgmList(p.id)}
             ${dp.do.length ? `<h3>要做的事</h3><ul class="dm-checks">${dp.do.map((t, j) => `<li><label><input type="checkbox" data-check="${p.id}.${j}"${S.checks[`${p.id}.${j}`] ? ' checked' : ''} /> <span>${t}</span></label></li>`).join('')}</ul>` : ''}
             ${say.length ? `<h3>要說的話（「」裡是${esc(host().name)}說的）</h3><div class="dm-say">${say.map((t) => `<p>${t}</p>`).join('')}</div>` : ''}
             ${dp.tips.length ? `<h3>提醒</h3><ul class="dm-tips">${dp.tips.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
@@ -908,6 +1025,8 @@ const pub = {
           t.textContent = '重新開始一場（清除打勾和計時）';
         }, 3000);
       }
+    } else if (t.hasAttribute('data-copy-playlist')) {
+      copyPlaylist(t);
     } else if (t.hasAttribute('data-logout')) {
       store.del(PASS_KEY);
       location.reload();
