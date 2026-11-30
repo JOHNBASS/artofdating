@@ -644,7 +644,10 @@ const pub = {
 
   // ---------- 流程 ----------
   function renderFlow() {
-    const npc = `<details class="dm-npc mx-card"><summary>${esc(host().name)}：被問到才說的事</summary>
+    const prep = D.prep?.length
+      ? `<details class="dm-npc mx-card"><summary>行前準備（活動前一週開始）</summary><ul class="dm-facts">${D.prep.map((t) => `<li>${t}</li>`).join('')}</ul></details>`
+      : '';
+    const npc = prep + `<details class="dm-npc mx-card"><summary>${esc(host().name)}：被問到才說的事</summary>
       <p class="muted">${esc(D.npc.persona)}</p>
       <ul class="dm-facts">${D.npc.facts.map((f) => `<li><span class="topic">話題：${f.topic}</span>${f.say}</li>`).join('')}</ul></details>
       <details class="dm-npc mx-card"><summary>小劇場一覽（玩家自己演，台詞在各自的劇本裡）</summary>
@@ -702,6 +705,9 @@ const pub = {
       <h2>還原（不投票）</h2>
       <p class="muted">大家一起把故事拼起來。在還原或結局小劇場裡，有人說出下面的事，就打勾。</p>
       <ul class="dm-truths">${D.truths.length ? truths : ''}</ul>
+      ${D.unsent ? `<h2>送出時刻：每個人手機裡的訊息</h2>
+      <p class="muted">第三幕讀完信後，把空椅子搬到桌邊。想送出的人站到椅子前唸；想留著的人說「我先留著」。不要催，也不要點人。</p>
+      <ul class="dm-facts">${D.endingOrder.map((id) => D.unsent[id] ? `<li><span class="topic">${esc(roleName[id])} → ${D.unsent[id].to}</span>${D.unsent[id].text}</li>` : '').join('')}</ul>` : ''}
       <h2>結局小劇場的順序</h2>
       <p class="muted">每個人在手機上選結局、自己演。點名字可以看他每個選項的台詞，有人卡住時可以提示。</p>
       <ol class="dm-order">${order}</ol>

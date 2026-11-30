@@ -1,8 +1,10 @@
 // 近期場次：首頁的「近期場次」、測驗和工具頁的報名按鈕、給 Google 看的活動資料，都從這裡讀。
-// 新增一場就在 events 裡多加一筆；時間都是台灣時間。
+// 新增一場就在 events 裡多加一筆（劇本殺的 kind 寫 'mystery'）；時間都是台灣時間。
 // 過了報名截止時間（沒寫就是活動開始時間），這一場會自動從網頁上消失，不用手動刪（想保留紀錄也可以留著）。
 export const events = [
   {
+    // mystery：劇本殺《沒寄出的信》；course：課程體驗場
+    kind: 'course',
     title: '好好聽你說｜聆聽的藝術',
     tagline: '先聽懂，才會被聽懂',
     summary: '認識自己的溝通模式，練習「複述、命名、好奇」三個聆聽步驟，再用好問題和新朋友好好聊一次。',
@@ -53,3 +55,6 @@ export function eventDeadlineLabel(e) {
 }
 
 export const eventPlace = (e) => e.venue || e.city;
+
+// 「劇本殺」「課程體驗」
+export const eventKindLabel = (e) => ({ mystery: '劇本殺', course: '課程體驗' })[e.kind] || '';

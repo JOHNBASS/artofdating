@@ -7,16 +7,20 @@ interface Props {
   title: string;
   description: string;
   moments?: string[];
+  // 分享預覽圖（public 底下的路徑）；不傳就是 share.jpg，課程頁不受影響
+  ogImage?: string;
+  // tasteskill 發到的按鈕樣式（html data-buttons）；不傳就是課程頁原本的 tonal
+  buttons?: 'solid' | 'tonal' | 'block' | 'arrow' | 'pill';
 }
 
-const { title, description, moments = [] } = Astro.props;
+const { title, description, moments = [], ogImage = 'share.jpg', buttons = 'tonal' } = Astro.props;
 const a = (p: string) => url(`assets/${p}`);
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href;
 const { gaId } = siteConfig;
 ---
 
 <!doctype html>
-<html lang="zh-Hant-TW" data-type="service" data-radius="soft" data-buttons="tonal" data-motion>
+<html lang="zh-Hant-TW" data-type="service" data-radius="soft" data-buttons={buttons} data-motion>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -28,7 +32,7 @@ const { gaId } = siteConfig;
     <meta property="og:site_name" content="關係練習室" />
     <meta property="og:locale" content="zh_TW" />
     <meta property="og:url" content={pageUrl} />
-    <meta property="og:image" content={absUrl('share.jpg')} />
+    <meta property="og:image" content={absUrl(ogImage)} />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href={pageUrl} />
     {gaId && <script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>}

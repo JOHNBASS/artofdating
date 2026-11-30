@@ -1,19 +1,88 @@
 ---
-// 首頁：一進來先選版本（課程版／劇本殺版）
-import Base from '../layouts/Base.astro';
-import NextEvent from '../components/NextEvent.astro';
-import { upcomingEvents, eventStart, eventEnd } from '../data/events.js';
+// 首頁：給單身的情感劇本殺《沒寄出的信》。用 tasteskill 的版型系統（Landing.astro、public/assets）。
+// 文字和數字都從資料檔來：劇本殺在 src/data/mystery.js，場次在 src/data/events.js。
+import Landing from '../layouts/Landing.astro';
+import { mystery, stuckTypes, mysteryParts, mysteryHours, coverSrc } from '../data/mystery.js';
+import {
+  upcomingEvents,
+  eventWhen,
+  eventPlace,
+  eventDeadline,
+  eventDeadlineLabel,
+  eventKindLabel,
+  eventStart,
+  eventEnd,
+} from '../data/events.js';
 import { absUrl } from '../data/site.js';
-import { classHours, schedule } from '../data/sessions.js';
-import { mystery, mysteryHours } from '../data/mystery.js';
 import { url } from '../scripts/paths.js';
 
-const img = (name: string, w: number) => url(`assets/img/${name}-${w}.jpg`);
-const { meal } = schedule;
-const mh = mysteryHours();
+const mainAction = '報名下一場';
+const rolesAction = '看六個角色';
+const title = `《${mystery.title}》`;
+const hours = mysteryHours();
+const parts = mysteryParts();
+const events = upcomingEvents();
+const base = url('');
 
-// 給 Google 看的活動資料（schema.org Event），有機會出現在 Google 搜尋的活動區塊
-const eventLd = upcomingEvents().map((e) => ({
+const img = (f: string) => url(`assets/img/${f}`);
+const srcset = (name: string, ws: number[]) => ws.map((w) => `${img(`${name}-${w}.jpg`)} ${w}w`).join(', ');
+const cover = (id: string) => ({
+  src: coverSrc(base, id, 600),
+  srcset: `${coverSrc(base, id, 600)} 600w, ${coverSrc(base, id, 1024)} 1024w`,
+});
+
+// 資料裡的小工具
+const fact = (k: string) => (mystery.facts.find(([key]) => key === k) || [])[1] || '';
+// 行前須知裡含某個詞的那一句（不靠順序，資料檔調整順序也不會拿錯）
+const before = (word: string) => mystery.beforeYouCome.find((t) => t.includes(word)) || '';
+const promise = (k: string) => (mystery.promises.find(([key]) => key === k) || [])[1] || '';
+
+// 「如果你……」：把六個角色卡住的地方，改用「你」來說（不貼標籤）。順序跟著 stuckTypes 分兩組；
+// 之後新增或改名的角色沒寫在這裡時，先用資料裡的 stuck
+const youLines: Record<string, string> = {
+  ashan: '你對一個人好，都用做的，一句喜歡也說不出口。',
+  xiaoqing: '曖昧了好幾個月，你還是不敢問一句「我們算什麼」。',
+  anan: '被問到想要什麼，你總是先問對方想要什麼。',
+  aliang: '你很會開始一段感情，卻總是走不過半年。',
+  amu: '一吵架你就不說話，等它自己過去。',
+  feifei: '每次快要定下來，你就找到一個離開的理由。',
+};
+const groups = (['say', 'stay'] as const).map((type) => ({
+  type,
+  label: stuckTypes[type].label,
+  desc: stuckTypes[type].desc,
+  lines: mystery.roles.filter((r) => r.type === type).map((r) => youLines[r.id] || r.stuck),
+}));
+
+// 2.5 小時的四大段（photo-chapters：每一段一張照片，捲動時一張張換上來）
+// phone：手機上照片被裁成直的，要用多寬的檔案才不會放大（16:9 的要比 3:2 的寬）
+const partPhotos: Record<string, { name: string; ws: number[]; w: number; h: number; phone: number; alt: string }> = {
+  in: { name: 'ai-hero', ws: [960, 1280, 1672], w: 1672, h: 942, phone: 1100, alt: '傍晚的咖啡館，靠窗的長桌已經擺好杯盤和燭光，窗外是台北 101' },
+  play: { name: 'ai-e1-dinner', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '燭光桌上擺滿菜和茶杯，好幾雙手正在傳盤子、舉杯' },
+  end: { name: 'ai-e2-practice', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '咖啡館小圓桌上，一隻手拿著一張白色的小卡片' },
+  self: { name: 'ai-e3-home', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '夜裡的玄關，一隻手把摺好的小卡片放進大衣口袋' },
+};
+
+// 互動分成左右兩欄
+const half = Math.ceil(mystery.interactions.length / 2);
+const playCols = [mystery.interactions.slice(0, half), mystery.interactions.slice(half)];
+
+// 常見問題：答案都從資料組出來，跟上面的區塊一致
+// 「拿名牌、讀劇本，用角色的身分點名……十分鐘內就認識所有人。」取逗號後面那一段
+const firstPart = (mystery.parts.find((p) => p.id === 'in')?.desc || '').split('，').slice(1).join('，');
+const faqs = [
+  { q: '一個人來可以嗎？', a: `可以，一個人報名就好。${firstPart}` },
+  { q: '沒玩過劇本殺、不會演戲，可以嗎？', a: `可以。${promise('不用會演戲')}` },
+  { q: '這是聯誼嗎？會配對嗎？', a: `不是聯誼，也不配對。雙方都在交換卡上勾，才會交換聯絡方式。` },
+  { q: '男女比例是多少？', a: `一桌 ${fact('人數')}。` },
+  { q: '會不會要說很私人的事？', a: `不用。${promise('真實的事，自己決定說不說')}` },
+  { q: '怎麼知道自己要演誰？', a: before('要演誰') },
+  { q: '要準備什麼？', a: before('手機') },
+  { q: '費用多少？', a: `以報名頁為準。${before('下午茶').split('。').filter((t) => t.includes('下午茶')).at(-1) || '下午茶包含在活動裡'}。` },
+];
+
+// 給 Google 看的活動資料（schema.org Event）
+const eventLd = events.map((e) => ({
   '@context': 'https://schema.org',
   '@type': 'Event',
   name: e.title,
@@ -27,291 +96,705 @@ const eventLd = upcomingEvents().map((e) => ({
     name: e.venue || e.city,
     address: { '@type': 'PostalAddress', addressLocality: e.city, addressCountry: 'TW' },
   },
-  image: [absUrl(e.session ? `og/s${e.session}.jpg` : 'share.jpg')],
+  image: [absUrl(e.kind === 'mystery' ? 'og/mystery.jpg' : e.session ? `og/s${e.session}.jpg` : 'share.jpg')],
   organizer: { '@type': 'Organization', name: '關係練習室', url: absUrl('') },
   offers: { '@type': 'Offer', url: e.signup, availability: 'https://schema.org/InStock' },
 }));
 
-const versions = [
-  {
-    href: url('course/'),
-    kind: '課程版',
-    title: '五堂關係課',
-    text: `五次聚會，每次 ${classHours.start} 到 ${classHours.end}${meal ? `，含${meal}` : ''}。用短講和練習，學會聆聽、吵架、選擇、靠近與冒險。`,
-    facts: ['5 堂課', '每堂 2.5 小時', '同桌 4–6 人'],
-    photo: 'ai-e2-practice',
-    alt: '兩個人在燭光小桌兩側對坐，一人拿著一張題目卡',
-    cta: '進入課程版',
-  },
-  {
-    href: url('mystery/'),
-    kind: '劇本殺版',
-    title: `《${mystery.title}》`,
-    text: `一場 ${mh.start} 到 ${mh.end} 的情感推理。六個人回到快收掉的咖啡館，打開十年前的時光膠囊。沒有命案，要解開的是人心。`,
-    facts: ['1 場', '2.5 小時', '6 人（3 男 3 女）'],
-    photo: 'ai-e3-home',
-    alt: '一隻手把摺好的小卡片放進大衣口袋',
-    cta: '進入劇本殺版',
-  },
-];
+// 免費小工具卡片上的介面圖示（Lucide，public/assets/icons 有原檔）
+const icons = {
+  ear: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"/><path d="M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"/></svg>',
+  layers: '<svg class="ic" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg>',
+};
+
+const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"></path><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"></path></svg>';
 ---
 
-<Base title="選擇版本" description="關係練習室：給單身者的關係課。可以選五堂課的課程版，或一場 2.5 小時的劇本殺版。">
+<Landing
+  title={`關係練習室：給單身的情感劇本殺${title}`}
+  description={`台北，一桌 6 人，${hours.start} 到 ${hours.end}，沒有命案。給曖昧說不出口、感情走不下去的單身，最後 30 分鐘出戲，聊聊自己。`}
+  moments={['photo-chapters', 'picture-develops']}
+  ogImage="og/mystery.jpg"
+  buttons="block"
+>
   {eventLd.length > 0 && <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(eventLd)} />}
-  <section class="wrap-wide choose">
-    <p class="eyebrow">關係練習室</p>
-    <h1>你想怎麼開始？</h1>
-    <p class="lead">兩種方式都以關係研究為基礎，單身來就好，情侶也歡迎，都不配對。</p>
+  <style is:inline slot="head">
+    .mark[data-mark="rings"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.9'%3E%3Ccircle cx='8.6' cy='12' r='6.4'/%3E%3Ccircle cx='15.4' cy='12' r='6.4'/%3E%3C/g%3E%3Cpath d='M12 6.45A6.4 6.4 0 0 1 12 17.55A6.4 6.4 0 0 1 12 6.45z'/%3E%3C/svg%3E"); }
+    /* 中文標題只在詞組之間換行（<wbr>）；書名號用半形寬，《沒寄出的信》才放得進一行 */
+    #hero-h, #close-h { word-break: keep-all; }
+    #hero-h .book { font-feature-settings: "halt"; white-space: nowrap; }
+    /* 列表的說明是要讀的字：16px、墨色 */
+    .rows__name .desc { display: block; margin-top: var(--s-1); font-weight: 400; color: var(--ink); }
+    /* 如果你：兩組各三句，照片在右邊 */
+    .you-group { display: grid; gap: var(--s-3); align-content: start; }
+    .you-group > .t-label { color: var(--muted); }
+    .you-group > p:not(.t-label) { color: var(--ink); }
+    .you-end { display: grid; gap: var(--s-3); justify-items: start; padding-top: var(--s-6); }
+    /* 六句「你」的話是這一區的重點：用導言的字級 */
+    .you .rows__name { font-size: var(--t-lead); line-height: 1.5; font-weight: 400; text-wrap: pretty; }
+    .you-end > p { font: var(--display-weight) var(--t-h3)/1.3 var(--font-display); letter-spacing: var(--display-tracking); }
+    .frame--tall { aspect-ratio: 4 / 5; }
+    .nowrap { white-space: nowrap; }
+    /* 兩欄字、照片在右邊的區塊（如果你、桌上的事）：照片佔右邊四欄，跟字一樣高 */
+    /* 兩組並排時共用同一組列高（subgrid），左右每一句的格線對齊 */
+    @media (min-width: 640px) {
+      .you { grid-template-rows: repeat(5, auto) 1fr; align-items: start; }
+      .you > .you-group { grid-row: 1 / span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; align-self: stretch; }
+      .you > .you-group > .rows { display: contents; }
+      .you > .you-group > .t-label { margin-bottom: var(--s-3); }
+      .you > .you-group > p:not(.t-label) { margin-bottom: var(--s-3); }
+      .you > .you-end { grid-row: 6; align-self: start; }
+    }
+    @media (min-width: 1024px) {
+      .you > .frame--tall { grid-column: 9 / span 4; grid-row: 1 / -1; align-self: stretch; aspect-ratio: auto; }
+      .duo > :is(.frame--tall, .frame--land) { grid-column: 9 / span 4; align-self: stretch; aspect-ratio: auto; }
+    }
+    @media (min-width: 640px) and (max-width: 1023px) {
+      :is(.you, .duo) > :is(.you-group, .rows) { grid-column: auto / span 6; }
+      .duo > .you-group + .you-group { grid-column: auto / span 6; }
+      :is(.you, .duo) > :is(.frame--tall, .frame--land) { aspect-ratio: 16 / 9; }
+    }
+    @media (max-width: 639px) {
+      #ifyou, #play, #promises, #takehome, #faq { --hm: 2; }
+      /* 手機：區塊跟著內容長高，窄螢幕（320）上字多了也不會壓到下一個區塊 */
+      main > section.section > .wrap > .fill { flex: 1 0 auto; }
+      /* 照片排在最後，吃掉這一屏剩下的高度，區塊不會留一大段空白 */
+      #ifyou .you, #story .grid, #play .duo, #takehome .duo { display: flex; flex-direction: column; gap: var(--s-6); flex: 1 0 auto; }
+      #ifyou .you > figure, #story .develop, #play .duo > figure, #takehome .duo > figure { flex: 1 0 auto; aspect-ratio: auto; min-height: 260px; }
+      /* 桌上的事：手機上兩欄並排（165px 一欄），照片在下面吃掉剩下的高度 */
+      #play .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto) 1fr; column-gap: var(--gutter); row-gap: 0; }
+      #play .duo > .rows { display: contents; }
+      #play .duo > figure { grid-column: 1 / -1; margin-top: var(--s-6); min-height: 260px; }
+    }
+    .frame--land { aspect-ratio: 4 / 3; }
+    /* 640 到 1279：區塊比一屏高時跟著內容長高，不會壓到下一個區塊 */
+    @media (min-width: 640px) and (max-width: 1279px) { main > section.section > .wrap > .fill { flex: 1 0 auto; } }
+    /* 平板：桌上的事、帶走的東西、常見問題用兩屏，照片吃掉剩下的高度 */
+    @media (min-width: 640px) and (max-width: 1023px) {
+      #play, #promises, #signup, #takehome, #faq { --h: 2; }
+      #play .duo { flex: 1 0 auto; grid-template-rows: auto 1fr; }
+      #play .duo > figure { aspect-ratio: auto; min-height: 320px; align-self: stretch; }
+      #takehome .duo > figure { aspect-ratio: 1 / 1; }
+      #ifyou .frame--tall { aspect-ratio: 21 / 9; }
+      /* 故事：照片吃掉這一屏剩下的高度 */
+      #story .grid { display: flex; flex-direction: column; gap: var(--s-6); flex: 1 0 auto; }
+      #story .develop { flex: 1 0 auto; aspect-ratio: auto; min-height: 320px; }
+    }
+    /* 故事：顯影的照片在右邊，跟左邊的字一樣高 */
+    .develop { position: relative; margin: 0; border-radius: var(--r-lg); overflow: hidden; min-height: 360px; }
+    .develop > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+    .premise { display: grid; gap: var(--s-4); }
+    .premise > p { font-size: var(--t-lead); line-height: 1.6; text-wrap: pretty; }
+    @media (min-width: 1024px) { #story .grid, #play .duo, #takehome .duo { flex: 1 1 auto; } }
+    @media (max-width: 1023px) { .develop { min-height: 0; aspect-ratio: 4 / 3; } }
+    /* 手機：資料列改成上下兩行，右邊的值不會被擠成一長條 */
+    @media (max-width: 639px) {
+      .rows--facts > li { grid-template-columns: minmax(0, 1fr); gap: var(--s-1); }
+      .rows--facts .rows__value { grid-column: 1; grid-row: auto; text-align: left; max-width: none; white-space: normal; }
+    }
+    /* 六個角色：1280 以上一排六個；1024 到 1279、平板三個一排；手機兩個一排 */
+    .roles { row-gap: var(--s-6); }
+    .roles__group { display: grid; gap: var(--s-4); align-content: start; }
+    .roles__group > .t-label { color: var(--muted); }
+    .roles__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--gutter); row-gap: var(--s-5); }
+    .roles__row > .tile { --tile-ratio: 2 / 3; gap: var(--s-3); }
+    .roles .tile__media > img { object-position: 50% 25%; }
+    .roles .tile__head { justify-content: flex-start; gap: var(--s-2); }
+    .roles .tile__head > span { color: var(--muted); font-size: var(--t-small); }
+    .role__stuck .t-label { display: block; color: var(--muted); }
+    .role__line { font-family: var(--font-display); color: var(--muted); }
+    @media (min-width: 1280px) { #roles .section-head { max-width: none; } }
+    @media (min-width: 1024px) and (max-width: 1279px) { #roles { --h: 2; } .roles > .roles__group { grid-column: 1 / -1; } .roles__row > .tile { --tile-ratio: 1 / 1; } }
+    @media (min-width: 640px) and (max-width: 1023px) { #roles { --h: 2; } }
+    /* 手機：一個角色一列，肖像在左、字在右 */
+    @media (max-width: 639px) {
+      #roles { --hm: 2; }
+      .roles__row { grid-template-columns: minmax(0, 1fr); row-gap: var(--s-5); }
+      .roles__row > .tile { grid-template-columns: 124px minmax(0, 1fr); column-gap: var(--s-4); row-gap: var(--s-1); }
+      .roles__row > .tile > .tile__media { grid-row: 1 / span 4; align-self: stretch; aspect-ratio: auto; min-height: 186px; }
+    }
+    /* 流程：每一段的時間 */
+    .mo-ph__ch .when { color: var(--muted); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+    /* 場次卡片 */
+    .ev-list { display: grid; gap: var(--s-5); align-content: start; }
+    .ev[hidden] { display: none; }
+    .ev { display: grid; gap: var(--s-2); justify-items: start; padding-top: var(--s-5); border-top: 1px solid var(--line); }
+    .ev h3 { font: 500 var(--t-card)/1.3 var(--font-text); letter-spacing: -0.01em; }
+    .ev .t-label { color: var(--accent); }
+    .ev__when { font-weight: 500; }
+    .ev__deadline { color: var(--accent); }
+    .ev .btn.btn--secondary { margin-top: var(--s-2); padding-inline-start: 0; }
+    /* 回家功課：四題，兩兩一排 */
+    .hw { display: grid; gap: var(--s-2); align-content: start; }
+    .hw > .t-label { color: var(--muted); }
+    .hw-head { display: grid; gap: var(--s-3); margin-bottom: var(--s-6); }
+    .hw-head > p { max-width: 60ch; }
+    /* 常見問題：七題放進一屏 */
+    @media (min-width: 1024px) {
+      #faq .faq > .faq__item { padding-block: var(--s-3); }
+      #faq .faq > .faq__item:first-child { padding-top: 0; }
+    }
+    /* 常見問題左欄：免費小工具 */
+    .tools { display: grid; gap: var(--s-4); }
+    .tools > .t-label { color: var(--muted); }
+    .tools .card { display: grid; gap: var(--s-2); }
+    .tools .card .t-label { color: var(--accent); }
+    .tools .card .ic { width: 28px; height: 28px; color: var(--accent); }
+    /* 手機：頁尾放進一屏 */
+    @media (max-width: 639px) {
+      footer.closing .footer__lede { display: none; }
+      footer.closing > .wrap { row-gap: var(--s-6); }
+      footer.closing .closing__links { gap: var(--s-4); }
+    }
+  </style>
 
-    <div class="versions">
-      {
-        versions.map((v) => (
-          <a class="version" href={v.href}>
-            <figure>
-              <img
-                src={img(v.photo, 768)}
-                srcset={`${img(v.photo, 768)} 768w, ${img(v.photo, 1536)} 1536w`}
-                sizes="(max-width: 759px) 100vw, 50vw"
-                width="1536"
-                height="1024"
-                alt={v.alt}
-                loading="eager"
-                decoding="async"
-              />
-            </figure>
-            <div class="text">
-              <p class="kind">{v.kind}</p>
-              <h2>{v.title}</h2>
-              <p>{v.text}</p>
-              <ul class="facts">
-                {v.facts.map((f) => (
-                  <li>{f}</li>
+  <!-- type: service（主辦是個人，賣的是一場線下的情感劇本殺）
+       deal: hero split；nav nav-mega；footer footer-visit → 重發 footer-dark（沒有固定的門：地點每場不同）；
+             close close-photo → close-word 的標題列、不放名字（照片都用在上面的區塊了）；rhythm dark-band（#flow）；
+             buttons block；mark ring → 客戶自己的雙圓標誌（課程頁與 favicon 同一個）；
+             palette brand（客戶自己的米白與酒紅，和課程頁同一套）；type newsreader + Noto TC（第一組 schibsted 和客戶的字標不合）
+       moments: photo-chapters（#flow：四段流程，四張照片一張張換上來）、picture-develops（#story：十年前的登山社像照片一樣顯影）
+       照片與角色肖像：全部由 AI 生成（data-source="client"），頁尾一行註明 -->
+  <header class="nav">
+    <div class="wrap nav__bar">
+      <a class="skip-link" href="#top">跳到主要內容</a>
+      <a class="nav__logo" href="#top"><span class="mark" data-mark="rings" aria-hidden="true"></span>關係練習室</a>
+      <nav class="nav__links" aria-label="主選單">
+        <div class="nav__item">
+          <a class="nav__link" href="#roles">角色 <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path></svg></a>
+          <div class="nav__menu">
+            <div class="wrap grid">
+              {
+                groups.map((g) => (
+                  <div class="menu-col span-3">
+                    <p class="t-label">{g.label}</p>
+                    {mystery.roles
+                      .filter((r) => r.type === g.type)
+                      .map((r) => (
+                        <a href={`#role-${r.id}`}>
+                          {r.name}
+                          <span>{r.stuck}</span>
+                        </a>
+                      ))}
+                  </div>
+                ))
+              }
+            </div>
+          </div>
+        </div>
+        <div class="nav__item"><a class="nav__link" href="#flow">流程</a></div>
+        <div class="nav__item"><a class="nav__link" href="#promises">承諾</a></div>
+        <div class="nav__item"><a class="nav__link" href="#signup">場次</a></div>
+        <div class="nav__item"><a class="nav__link" href="#faq">問答</a></div>
+      </nav>
+      <div class="nav__actions">
+        <a class="btn btn--primary" href="#signup">{mainAction}</a>
+      </div>
+      <button class="nav__toggle" type="button" aria-expanded="false" aria-label="選單">
+        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+      <div class="wrap">
+        <div class="hero-text grid hero__grid">
+          <div class="hero__text span-5">
+            <p class="hero__kicker">台北・6 人一桌・2.5 小時・沒有命案</p>
+            <h1 id="hero-h">給單身的<wbr />情感劇本殺<wbr /><span class="book">{title}</span></h1>
+            <p class="hero__lead">曖昧很久說不出口，或每段感情都走不下去？用 <span class="nowrap">2.5 小時</span>，在六個角色身上，看懂自己是怎麼愛人的。</p>
+            <div class="btn-row">
+              <a class="btn btn--primary" href="#signup">{mainAction}<Fragment set:html={arrow} /></a>
+              <a class="btn btn--secondary" href="#roles">{rolesAction}</a>
+            </div>
+          </div>
+          <div class="hero__media span-6 start-7">
+            <img
+              src={img('ai-s4-share-1024.jpg')}
+              srcset={srcset('ai-s4-share', [600, 1024])}
+              sizes="(max-width: 1023px) 100vw, 44vw"
+              width="1024"
+              height="1536"
+              alt="燭光長桌上，好幾雙手把一盤青菜傳給對面的人，桌上擺著茶杯和小菜"
+              style="--ly-pos: 50% 40%; --ly-pos-phone: 50% 30%"
+              fetchpriority="high"
+              decoding="async"
+              data-source="client"
+              data-subject="people"
+            />
+            <div class="ly-float">
+              <div class="ly-float__row"><span class="ly-live">含下午茶</span><span>{hours.start}–{hours.end}</span></div>
+              <div class="ly-float__title">最後 30 分鐘出戲，聊聊你自己</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="ifyou" aria-labelledby="ifyou-h">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="ifyou-h">如果你也卡在這些地方</h2>
+        </div>
+        <div class="grid you fill">
+          {
+            groups.map((g) => (
+              <div class="you-group span-4">
+                <p class="t-label">{g.label}</p>
+                <p>{g.desc}</p>
+                <ul class="rows">
+                  {g.lines.map((l) => (
+                    <li>
+                      <span class="rows__name">{l}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+          <div class="you-end span-8">
+            <p>這六種，剛好是這場劇本殺裡的六個人。</p>
+          </div>
+          <figure class="frame frame--photo frame--tall span-4">
+            <img
+              class="frame__img"
+              src={img('ai-faq-1280.jpg')}
+              srcset={srcset('ai-faq', [1280, 1774])}
+              sizes="(max-width: 639px) 1520px, (max-width: 1023px) 100vw, 1220px"
+              width="1774"
+              height="887"
+              alt="一個人坐在窗邊，雙手捧著一杯熱茶，窗外是黃昏的台北"
+              style="object-position: 50% 60%"
+              loading="lazy"
+              decoding="async"
+              data-source="client"
+              data-subject="scene"
+            />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="story" aria-labelledby="story-h">
+      <div class="wrap">
+        <div class="grid">
+          <div class="span-5 stack-6">
+            <div class="section-head">
+              <h2 id="story-h">山腳咖啡的最後一個下午</h2>
+              <p>{mystery.tagline}</p>
+            </div>
+            <div class="premise">{mystery.premise.map((p) => <p>{p}</p>)}</div>
+          </div>
+          <figure class="develop span-6 start-7" data-moment="picture-develops">
+            <img
+              src={img('ai-s5-journey-1024.jpg')}
+              srcset={srcset('ai-s5-journey', [600, 1024])}
+              sizes="(max-width: 1023px) 100vw, 44vw"
+              width="1024"
+              height="1536"
+              alt="兩個背著登山包的人站在山徑上，看著黃昏裡的台北盆地"
+              loading="lazy"
+              decoding="async"
+              data-source="client"
+              data-subject="people"
+            />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="roles" aria-labelledby="roles-h">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="roles-h">六個角色。<span class="muted">{before('要演誰').split('，')[0]}，你會知道自己要演誰。</span></h2>
+        </div>
+        <div class="grid roles">
+          {
+            groups.map((g) => (
+              <div class="roles__group span-6">
+                <p class="t-label">{g.label}</p>
+                <div class="roles__row">
+                  {mystery.roles
+                    .filter((r) => r.type === g.type)
+                    .map((r) => {
+                      const c = cover(r.id);
+                      return (
+                        <article class="tile" id={`role-${r.id}`}>
+                          <div class="tile__media">
+                            <img
+                              src={c.src}
+                              srcset={c.srcset}
+                              sizes="(max-width: 639px) 124px, (max-width: 1279px) 33vw, 200px"
+                              width="600"
+                              height="900"
+                              alt={r.alt}
+                              loading="lazy"
+                              decoding="async"
+                              data-source="client"
+                              data-subject="people"
+                            />
+                          </div>
+                          <div class="tile__head">
+                            <h3>{r.name}</h3>
+                            <span>{r.gender}</span>
+                          </div>
+                          <p>{r.blurb}</p>
+                          <p class="role__stuck">
+                            <span class="t-label">卡在</span>
+                            {r.stuck}
+                          </p>
+                          <p class="role__line">{r.line}</p>
+                        </article>
+                      );
+                    })}
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="section ground-inverse" id="flow" data-moment="photo-chapters" aria-labelledby="flow-h">
+      <div class="wrap mo-ph">
+        <div class="mo-ph__head">
+          <h2 id="flow-h">2.5 小時的流程</h2>
+          <p>{hours.start} 開始，{hours.end} 結束，分成四段。</p>
+        </div>
+        <ol class="mo-ph__list">
+          {
+            parts.map((p) => {
+              const ph = partPhotos[p.id];
+              return (
+                <li class="mo-ph__ch">
+                  <figure class="mo-ph__pic">
+                    <img
+                      src={img(`${ph.name}-${ph.ws.at(-1)}.jpg`)}
+                      srcset={srcset(ph.name, ph.ws)}
+                      sizes={`(max-width: 639px) ${ph.phone}px, (max-width: 1023px) 1600px, 1280px`}
+                      width={ph.w}
+                      height={ph.h}
+                      alt={ph.alt}
+                      decoding="async"
+                      data-source="client"
+                      data-subject="scene"
+                    />
+                  </figure>
+                  <p class="when">
+                    {p.time}–{p.end}・{p.minutes} 分鐘
+                  </p>
+                  <h3>{p.title}</h3>
+                  <p>{p.desc}</p>
+                </li>
+              );
+            })
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section class="section" id="play" aria-labelledby="play-h">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="play-h">桌上會發生的 {mystery.interactions.length} 件事</h2>
+          <p>從開場的「{mystery.interactions[0].title}」，到最後的「{mystery.interactions.at(-1)?.title}」。</p>
+        </div>
+        <div class="grid duo">
+          {
+            playCols.map((col) => (
+              <ul class="rows span-4">
+                {col.map((it) => (
+                  <li>
+                    <span class="rows__name">
+                      {it.title}
+                      <span class="desc">{it.desc}</span>
+                    </span>
+                  </li>
                 ))}
               </ul>
-              <span class="go">
-                {v.cta}
-                <span aria-hidden="true">→</span>
-              </span>
+            ))
+          }
+          <figure class="frame frame--photo frame--tall span-4">
+            <img
+              class="frame__img"
+              src={img('ai-s1-listen-1024.jpg')}
+              srcset={srcset('ai-s1-listen', [600, 1024])}
+              sizes="(max-width: 1023px) 100vw, 420px"
+              width="1024"
+              height="1536"
+              alt="咖啡館小桌兩側，一人雙手捧著茶杯，另一人攤開手正在說話"
+              style="object-position: 50% 62%"
+              loading="lazy"
+              decoding="async"
+              data-source="client"
+              data-subject="people"
+            />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="promises" aria-labelledby="promises-h">
+      <div class="wrap">
+        <div class="grid fill">
+          <div class="span-5">
+            <div class="section-head">
+              <h2 id="promises-h">先說好的 {mystery.promises.length} 件事</h2>
+              <p>一個人來、第一次玩，都可以放心。開場會先說明安全手勢。</p>
             </div>
-          </a>
-        ))
-      }
+            <ul class="rows">
+              {
+                mystery.promises.map(([t, d]) => (
+                  <li>
+                    <span class="rows__name">
+                      {t}
+                      <span class="desc">{d}</span>
+                    </span>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <figure class="frame frame--photo frame--fill span-6 start-7">
+            <img
+              class="frame__img"
+              src={img('ai-s3-choose-1024.jpg')}
+              srcset={srcset('ai-s3-choose', [600, 1024])}
+              sizes="(max-width: 1023px) 100vw, 44vw"
+              width="1024"
+              height="1536"
+              alt="燭光桌邊，一隻手把一把黃銅鑰匙放進另一個人攤開的掌心"
+              style="object-position: 50% 45%"
+              loading="lazy"
+              decoding="async"
+              data-source="client"
+              data-subject="scene"
+            />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="signup" aria-labelledby="signup-h">
+      <div class="wrap">
+        <div class="grid fill">
+          <div class="span-5 stack-6">
+            <div class="section-head">
+              <h2 id="signup-h">近期場次</h2>
+              <p>費用、地點和報名方式，以報名頁為準。</p>
+            </div>
+            <div class="ev-list" data-next-event>
+              {
+                events.map((e) => (
+                  <article class="ev" data-until={eventDeadline(e)}>
+                    <p class="t-label">{eventKindLabel(e)}</p>
+                    <h3>{e.title}</h3>
+                    <p class="ev__when">
+                      {eventWhen(e)}・{eventPlace(e)}
+                    </p>
+                    {eventDeadlineLabel(e) && <p class="ev__deadline">{eventDeadlineLabel(e)}</p>}
+                    <p>{e.summary}</p>
+                    <a class="btn btn--secondary" href={e.signup} target="_blank" rel="noopener" data-signup="home">
+                      報名這一場
+                    </a>
+                  </article>
+                ))
+              }
+              <div class="ev" data-ev-none hidden={events.length > 0}>
+                <p>
+                  下一場劇本殺還在準備中，想第一個知道，歡迎<a class="link" href={url('contact/')}>留言給我</a>。
+                </p>
+              </div>
+            </div>
+          </div>
+          <figure class="frame frame--photo frame--fill span-6 start-7">
+            <img
+              class="frame__img"
+              src={img('ai-s2-repair-1024.jpg')}
+              srcset={srcset('ai-s2-repair', [600, 1024])}
+              sizes="(max-width: 1023px) 100vw, 44vw"
+              width="1024"
+              height="1536"
+              alt="木桌上兩杯熱茶之間，一隻手輕輕伸向對面攤開的手"
+              style="object-position: 50% 55%"
+              loading="lazy"
+              decoding="async"
+              data-source="client"
+              data-subject="scene"
+            />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="takehome" aria-labelledby="takehome-h">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="takehome-h">結束後帶走的東西</h2>
+          <p>{mystery.phases.find((p) => p.id === 'talk')?.desc.split('；')[0]}。</p>
+        </div>
+        <div class="grid duo">
+          <div class="you-group span-4">
+            <p class="t-label">出戲後的對談</p>
+            <ol class="rows">
+              {
+                mystery.talk.map((t) => (
+                  <li>
+                    <span class="rows__name">{t}</span>
+                  </li>
+                ))
+              }
+            </ol>
+          </div>
+          <div class="you-group span-4">
+            <p class="t-label">{mystery.homework.title}</p>
+            <p>{mystery.homework.intro}</p>
+            <ul class="rows">
+              {
+                mystery.homework.items.map((h) => (
+                  <li>
+                    <span class="rows__name">
+                      {h.title}
+                      <span class="desc muted">{h.who}</span>
+                    </span>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+          <figure class="frame frame--photo frame--land span-4">
+            <img
+              class="frame__img"
+              src={img('ai-worries-1280.jpg')}
+              srcset={srcset('ai-worries', [640, 1280])}
+              sizes="(max-width: 639px) 1280px, (max-width: 1023px) 100vw, 1000px"
+              width="1280"
+              height="720"
+              alt="檯燈下的木桌上，一本攤開的筆記本、一支筆和一杯茶"
+              loading="lazy"
+              decoding="async"
+              data-source="client"
+              data-subject="scene"
+            />
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-h">
+      <div class="wrap">
+        <div class="grid">
+          <div class="span-5 stack-6">
+            <div class="section-head">
+              <h2 id="faq-h">常見問題</h2>
+              <p>還有其他問題，或想一起辦活動，都歡迎留言。</p>
+              <p><a class="link" href={url('contact/')}>留言給我</a></p>
+            </div>
+            <div class="tools">
+              <p class="t-label">免費小工具</p>
+              <a class="card" href={url('quiz/')}>
+                <Fragment set:html={icons.ear} />
+                <span class="t-label">1 分鐘小測驗</span>
+                <h3>你是哪一種聆聽者？</h3>
+                <span>修理師還是小太陽？測完有一張結果卡。</span>
+              </a>
+              <a class="card" href={url('questions/')}>
+                <Fragment set:html={icons.layers} />
+                <span class="t-label">約會、聊天都用得到</span>
+                <h3>好問題抽卡</h3>
+                <span>從輕鬆到深入的 30 個好問題，一次抽一張。</span>
+              </a>
+              <p><a class="link" href={url('course/')}>想更深入，看五堂關係課</a></p>
+            </div>
+          </div>
+          <div class="faq span-6 start-7">
+            {
+              faqs.map((f) => (
+                <div class="faq__item">
+                  <h3>{f.q}</h3>
+                  <p>{f.a}</p>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer closing footer--dark ground-inverse" id="contact" aria-labelledby="close-h">
+    <div class="wrap">
+      <div class="closing__cta close--word">
+        <div class="section-head--split">
+          <div>
+            <h2 id="close-h">一個人報名就好</h2>
+            <p class="t-lead">{hours.start}–{hours.end}，台北，含下午茶。</p>
+          </div>
+          <a class="btn btn--primary" href="#signup">{mainAction}<Fragment set:html={arrow} /></a>
+        </div>
+      </div>
+      <div class="closing__links">
+        <div class="grid">
+          <div class="span-4 stack-4">
+            <a class="nav__logo footer__mark" href="#top"><span class="mark" data-mark="rings" aria-hidden="true"></span>關係練習室</a>
+            <p class="footer__lede">給單身的關係練習</p>
+          </div>
+          <div class="span-2 footer__col">
+            <h3>劇本殺</h3>
+            <ul>
+              <li><a href="#roles">角色</a></li>
+              <li><a href="#flow">流程</a></li>
+              <li><a href="#promises">承諾</a></li>
+              <li><a href={url('mystery/')}>完整介紹</a></li>
+            </ul>
+          </div>
+          <div class="span-2 footer__col">
+            <h3>報名</h3>
+            <ul>
+              <li><a href="#signup">場次</a></li>
+              <li><a href="#faq">問答</a></li>
+            </ul>
+          </div>
+          <div class="span-2 footer__col">
+            <h3>免費小工具</h3>
+            <ul>
+              <li><a href={url('quiz/')}>聆聽者測驗</a></li>
+              <li><a href={url('questions/')}>好問題抽卡</a></li>
+            </ul>
+          </div>
+          <div class="span-2 footer__col">
+            <h3>更多</h3>
+            <ul>
+              <li><a href={url('course/')}>五堂關係課</a></li>
+              <li><a href={url('contact/')}>留言給我</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer__legal">
+          <span>&copy; 2026 關係練習室</span>
+          <div class="socials"></div>
+          <span class="credits">照片與角色肖像皆為 AI 生成</span>
+        </div>
+      </div>
     </div>
-    <p class="muted small note">照片皆為 AI 生成的示意圖。</p>
-  </section>
+  </footer>
 
-  <section class="wrap-wide more" id="events">
-    <h2 class="sec">近期場次</h2>
-    <NextEvent heading="報名中" from="home" all />
-  </section>
+  <script>
+    import { track } from '../scripts/track.js';
 
-  <section class="wrap-wide more">
-    <h2 class="sec">免費小工具</h2>
-    <div class="tools">
-      <a class="tool" href={url('quiz/')}>
-        <p class="kind">1 分鐘小測驗</p>
-        <h3>你是哪一種聆聽者？</h3>
-        <p class="muted">修理師、同路人、小太陽、分析師，你是哪一種？測完有一張可以分享的結果卡。</p>
-        <span class="link">開始測驗 <span aria-hidden="true">→</span></span>
-      </a>
-      <a class="tool" href={url('questions/')}>
-        <p class="kind">約會、聊天都用得到</p>
-        <h3>好問題抽卡</h3>
-        <p class="muted">從輕鬆到深入的 30 個好問題，一次抽一張，問完記得追問「然後呢？」</p>
-        <span class="link">抽一張 <span aria-hidden="true">→</span></span>
-      </a>
-    </div>
-  </section>
-
-  <section class="wrap-wide more">
-    <div class="join">
-      <h2 class="sec">一起來做這件事</h2>
-      <p>如果你也希望為這個世代的關係議題做些什麼，想一起辦活動、提供場地，或只是想聊聊，都歡迎留言給我。</p>
-      <a class="btn" href={url('contact/')}>留言給我 <span aria-hidden="true">→</span></a>
-    </div>
-  </section>
-</Base>
-
-<style>
-  .choose {
-    padding-top: 2.2em;
-    padding-bottom: 1em;
-  }
-  .eyebrow {
-    color: var(--accent);
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    margin: 0;
-  }
-  h1 {
-    margin: 0.15em 0 0.25em;
-  }
-  .lead {
-    color: var(--ink-soft);
-    font-size: 1.08rem;
-    max-width: 34em;
-  }
-  .versions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 18px;
-    margin-top: 1.6em;
-  }
-  .version {
-    display: flex;
-    flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    overflow: hidden;
-    color: var(--ink);
-    text-decoration: none;
-    box-shadow: var(--shadow);
-    transition: transform 0.2s ease, border-color 0.2s ease;
-  }
-  .version:hover {
-    border-color: var(--accent);
-    transform: translateY(-2px);
-  }
-  .version:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
-  }
-  figure {
-    margin: 0;
-    aspect-ratio: 16 / 9;
-    overflow: hidden;
-    background: var(--surface-2);
-  }
-  figure img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    display: block;
-    transition: transform 0.5s ease;
-  }
-  .version:hover figure img {
-    transform: scale(1.03);
-  }
-  .text {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    padding: 18px 20px 20px;
-  }
-  .kind {
-    color: var(--accent);
-    font-weight: 700;
-    font-size: 0.88rem;
-    letter-spacing: 0.1em;
-    margin: 0;
-  }
-  h2 {
-    margin: 0.1em 0 0.4em;
-  }
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    list-style: none;
-    padding: 0;
-    margin: 0 0 1.2em;
-  }
-  .facts li {
-    margin: 0;
-    font-size: 0.85rem;
-    padding: 0.15em 0.7em;
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--ink-soft);
-  }
-  .go {
-    margin-top: auto;
-    align-self: flex-start;
-    display: inline-flex;
-    gap: 0.5em;
-    align-items: center;
-    min-height: 44px;
-    padding: 0.55em 1.2em;
-    border-radius: 999px;
-    background: var(--accent);
-    color: #fff;
-    font-weight: 500;
-  }
-  :global(:root[data-theme='dark']) .go {
-    color: #1b1416;
-  }
-  @media (prefers-color-scheme: dark) {
-    :global(:root:not([data-theme='light'])) .go {
-      color: #1b1416;
-    }
-  }
-  .note {
-    margin-top: 1.4em;
-  }
-  .more {
-    margin-top: 2.6em;
-  }
-  h2.sec {
-    margin: 0 0 0.6em;
-  }
-  .tools {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-  .tool {
-    display: flex;
-    flex-direction: column;
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 18px 20px 20px;
-    color: var(--ink);
-    text-decoration: none;
-    box-shadow: var(--shadow);
-    transition: border-color 0.2s ease, transform 0.2s ease;
-  }
-  .tool:hover {
-    border-color: var(--accent);
-    transform: translateY(-2px);
-  }
-  .tool:focus-visible {
-    outline: 3px solid var(--accent);
-    outline-offset: 3px;
-  }
-  .tool h3 {
-    margin: 0.1em 0 0.3em;
-  }
-  .tool .link {
-    margin-top: auto;
-    color: var(--accent);
-    font-weight: 500;
-  }
-  .join {
-    background: var(--surface-2);
-    border-radius: var(--radius);
-    padding: 22px 22px 24px;
-  }
-  .join p {
-    max-width: 36em;
-  }
-  @media (max-width: 759px) {
-    .versions,
-    .tools {
-      grid-template-columns: 1fr;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .version,
-    .tool,
-    figure img {
-      transition: none;
-    }
-    .version:hover,
-    .tool:hover,
-    .version:hover figure img {
-      transform: none;
-    }
-  }
-</style>
+    // 近期場次：建置時放進所有還能報名的場次，打開網頁時再把過了報名截止時間的藏起來；
+    // 全部都藏起來時，顯示「下一場劇本殺還在準備中」
+    const now = Date.now();
+    document.querySelectorAll<HTMLElement>('[data-next-event]').forEach((box) => {
+      const items = Array.from(box.querySelectorAll<HTMLElement>('[data-until]'));
+      const live = items.filter((el) => new Date(el.dataset.until!).getTime() > now);
+      items.forEach((el) => (el.hidden = !live.includes(el)));
+      const none = box.querySelector<HTMLElement>('[data-ev-none]');
+      if (none) none.hidden = live.length > 0;
+    });
+    document.querySelectorAll<HTMLAnchorElement>('[data-signup]').forEach((a) =>
+      a.addEventListener('click', () => track('signup_click', { from: a.dataset.signup, link_url: a.href })),
+    );
+  </script>
+</Landing>

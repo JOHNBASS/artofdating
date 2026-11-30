@@ -4,7 +4,7 @@
 // 加密後寫到 src/data/mystery-sealed.json。這個輸出檔可以公開上傳，沒有密碼看不到內容。
 //
 //   roles/<角色 id>.md   每個角色的劇本，用「## 第一幕／## 第二幕／## 第三幕」分幕
-//   dm.mjs               老闆（梅姐）台詞、線索卡、信、選擇與結局、真相
+//   dm.mjs               老闆（梅姐）台詞、線索卡、信、沒傳出去的訊息、選擇與結局、真相、行前準備
 //   passwords.json       DM 密碼、角色代碼、第二三幕密碼
 import { readFile, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
@@ -88,6 +88,11 @@ const clueById = Object.fromEntries(dm.clues.map((c) => [c.id, c]));
 const clueHtml = (c) =>
   `<div class="clue"><p class="clue-id">${esc(c.id)}</p><h4>${inline(c.title)}</h4>${md(c.text)}</div>`;
 const letterHtml = (id) => `<blockquote class="letter">${md(dm.letters[id])}</blockquote>`;
+// 手機裡那則沒傳出去的訊息（第二幕出現，第三幕「送出時刻」對空椅子唸）
+const unsentHtml = (id) =>
+  dm.unsent?.[id]
+    ? `<div class="mx-unsent"><p class="to">給：${inline(dm.unsent[id].to)}</p><p class="msg">${inline(dm.unsent[id].text)}</p><p class="state">未傳送</p></div>`
+    : '';
 // 結局小劇場：每個選項是一顆按鈕，點了才出現那個選項的台詞（玩家頁的程式負責切換）
 const choicesHtml = (id) =>
   (dm.choices[id] || [])
@@ -114,8 +119,10 @@ const sceneHtml = (sid, me = null) => {
     .map(([who, text]) => {
       if (!who) return `<p class="stage${text.startsWith('【') ? ' part' : ''}">${inline(text)}</p>`;
       const mine = who === me;
+      // 【某某的內心】：替那個角色說出心裡的話
+      const os = text.startsWith('【');
       const name = esc(roleNameById[who] || who) + (mine ? '（你）' : '');
-      return `<p class="line${mine ? ' is-mine' : ''}"><span class="who">${name}</span>${mine ? `<strong>${inline(text)}</strong>` : `<span>${inline(text)}</span>`}</p>`;
+      return `<p class="line${mine ? ' is-mine' : ''}${os ? ' is-os' : ''}"><span class="who">${name}</span>${mine ? `<strong>${inline(text)}</strong>` : `<span>${inline(text)}</span>`}</p>`;
     })
     .join('');
   return `<div class="scene"><p class="scene-when">${inline(sc.when)}</p><p class="scene-setup">${inline(sc.setup)}</p><div class="scene-lines">${lines}</div>${sc.end ? `<p class="scene-end">${inline(sc.end)}</p>` : ''}</div>`;
@@ -148,6 +155,7 @@ for (const id of roleIds) {
     let html = md((acts[n] || []).join('\n'));
     html = html
       .replace(/<p>\{\{信\}\}<\/p>/g, () => letterHtml(id))
+      .replace(/<p>\{\{訊息\}\}<\/p>/g, () => unsentHtml(id))
       .replace(/<p>\{\{選擇\}\}<\/p>/g, () => choicesHtml(id))
       .replace(/<p>\{\{小劇場:(\w+)\}\}<\/p>/g, (_, sid) => {
         check(dm.sceneScripts?.[sid], `${id}.md 用到不存在的小劇場 ${sid}`);
@@ -162,6 +170,8 @@ for (const id of roleIds) {
   }
   for (const sid of Object.keys(dm.sceneScripts || {})) check(src.includes(`{{小劇場:${sid}}}`), `${id}.md 少了小劇場 ${sid}`);
   check(dm.letters[id], `dm.mjs 的 letters 少了 ${id}`);
+  check(dm.unsent?.[id]?.text, `dm.mjs 的 unsent 少了 ${id}`);
+  check(src.includes('{{訊息}}'), `${id}.md 少了 {{訊息}}（手機裡那則沒傳出去的訊息）`);
   check(dm.choices[id]?.length, `dm.mjs 的 choices 少了 ${id}`);
 }
 
@@ -180,6 +190,9 @@ const dmData = {
   npc: { ...dm.npc, facts: dm.npc.facts.map((f) => ({ topic: inline(f.topic), say: inline(f.say) })) },
   clues: dm.clues.map((c) => ({ id: c.id, title: inline(c.title), round: inline(c.round), holder: inline(c.holder), html: md(c.text) })),
   letters: Object.fromEntries(roleIds.map((id) => [id, md(dm.letters[id])])),
+  unsent: Object.fromEntries(roleIds.map((id) => [id, { to: inline(dm.unsent[id].to), text: inline(dm.unsent[id].text) }])),
+  prep: (dm.prep || []).map(inline),
+  hostNote: md(dm.hostNote || ''),
   choices: Object.fromEntries(
     roleIds.map((id) => [
       id,

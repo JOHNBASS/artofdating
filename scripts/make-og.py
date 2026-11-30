@@ -153,13 +153,13 @@ def mystery_card(m):
         im.alpha_composite(c, (gx + (i % 3) * (cw + gap), gy + (i // 3) * (ch + gap)))
     d = ImageDraw.Draw(im)
     x, mw = 64, gx - 64 - 40
-    d.text((x, 92), '劇本殺版', font=sans(30, 'semibold'), fill='#e2b46a')
+    d.text((x, 92), '給單身的情感劇本殺', font=sans(30, 'semibold'), fill='#e2b46a')
     d.text((x, 140), f"《{m['title']}》", font=serif(62), fill=CREAM)
     # 副標在逗號後換行，比自動換行好讀
     y = 236
     for part in m['tagline'].replace('，', '，\n').split('\n'):
         y = text_block(d, (x, y), part, serif(32), '#d9cbc6', mw, 50)
-    text_block(d, (x, y + 24), '2.5 小時 · 6 人 · 情感推理，沒有命案', sans(25), '#bfaeb2', mw, 40)
+    text_block(d, (x, y + 24), '2.5 小時 · 6 人一桌 · 沒有命案', sans(25), '#bfaeb2', mw, 40)
     brand(im, x, H - 92, color=CREAM, mark='#e48a95')
     save(im, 'mystery.jpg')
 

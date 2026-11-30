@@ -519,6 +519,47 @@
   color: var(--ink);
 }
 
+/* 【某某的內心】：替角色說出心裡的話，用斜體和虛線框，跟一般台詞分開 */
+.scene-lines .line.is-os > span:last-child,
+.scene-lines .line.is-os > strong {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.scene-lines .line.is-os {
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+/* 手機裡那則沒傳出去的訊息：做成一個停在輸入框裡的訊息泡泡 */
+.mx-unsent {
+  margin: 0.6em 0 1em;
+  padding: 14px 16px 10px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  max-width: 34em;
+}
+
+.mx-unsent .to {
+  margin: 0 0 0.4em;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.mx-unsent .msg {
+  margin: 0;
+  font-size: 1.02rem;
+  line-height: 1.8;
+}
+
+.mx-unsent .state {
+  margin: 0.4em 0 0;
+  text-align: right;
+  font-size: 0.78rem;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+
 .scene-lines .stage {
   margin: 0.4em 0;
   padding: 0 8px;

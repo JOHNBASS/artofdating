@@ -1,18 +1,20 @@
 ---
-// 劇本殺版介紹頁：只放不會劇透的內容
+// 劇本殺《沒寄出的信》介紹頁：給想多了解、或已經報名的人看。只放不會劇透的內容。
+// 首頁是給第一次看到的人的版本；這一頁多了完整流程、行前須知、遊戲規則和玩家／DM 入口。
 import Base from '../../layouts/Base.astro';
-import { mystery, mysteryTimeline, mysteryHours, coverSrc } from '../../data/mystery.js';
+import { mystery, stuckTypes, mysteryTimeline, mysteryParts, mysteryHours, coverSrc } from '../../data/mystery.js';
 import { inline } from '../../scripts/inline.js';
 import { url } from '../../scripts/paths.js';
 import '../../styles/mystery.css';
 
-const tl = mysteryTimeline();
+const parts = mysteryParts();
 const hours = mysteryHours();
+const byType = (t: string) => mystery.roles.filter((r) => r.type === t);
 ---
 
-<Base title={`劇本殺版《${mystery.title}》`} description={`${mystery.summary}${mystery.premise[0]}`} image="og/mystery.jpg">
+<Base title={`劇本殺《${mystery.title}》`} description={`給單身的情感劇本殺。${mystery.summary}${mystery.premise[0]}`} image="og/mystery.jpg">
   <section class="wrap hero">
-    <p class="mx-eyebrow">劇本殺版</p>
+    <p class="mx-eyebrow">給單身的情感劇本殺</p>
     <h1>《{mystery.title}》</h1>
     <p class="tagline">{mystery.tagline}</p>
     {mystery.premise.map((p) => <p class="mx-lead">{p}</p>)}
@@ -28,14 +30,37 @@ const hours = mysteryHours();
       <li><span>時段</span>{hours.start}–{hours.end}</li>
     </ul>
     <div class="mx-actions">
-      <a class="btn btn-primary" href={url('mystery/play/')}>我是玩家：打開我的劇本</a>
-      <a class="btn" href={url('mystery/dm/')}>我是 DM</a>
+      <a class="btn btn-primary" href={url('#signup')}>看近期場次</a>
+      <a class="btn" href={url('mystery/play/')}>我已報名：打開我的劇本</a>
+    </div>
+  </section>
+
+  <section class="wrap mx-section">
+    <h2>如果你也卡在這裡</h2>
+    <p class="muted">這場劇本殺的六個角色，各自卡在一種現在的單身很常見的感情困難。你可能會在其中一個人身上，看見一點點自己。</p>
+    <div class="types">
+      {
+        Object.entries(stuckTypes).map(([t, info]) => (
+          <div class="mx-card type">
+            <h3>{info.label}</h3>
+            <p class="muted">{info.desc}</p>
+            <ul>
+              {byType(t).map((r) => (
+                <li>
+                  <strong>{r.name}</strong>
+                  {r.stuck}
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))
+      }
     </div>
   </section>
 
   <section class="wrap mx-section">
     <h2>六個角色</h2>
-    <p class="muted">角色會依報名事先分好，當天拿到名牌，用手機掃背面的 QR code 打開自己的劇本。</p>
+    <p class="muted">角色會依報名事先分好，活動前兩天告訴你。當天拿到名牌，用手機掃背面的 QR code 打開自己的劇本。</p>
     <div class="mx-grid">
       {
         mystery.roles.map((r) => (
@@ -47,6 +72,8 @@ const hours = mysteryHours();
                 <span class="mx-tag">{r.gender}</span>
               </h3>
               <p class="muted">{r.blurb}</p>
+              <p class="stuck"><span>卡在</span>{r.stuck}</p>
+              <p class="line">{r.line}</p>
             </div>
           </div>
         ))
@@ -55,11 +82,36 @@ const hours = mysteryHours();
   </section>
 
   <section class="wrap mx-section">
-    <h2>會演到的戀愛情況</h2>
-    <p class="muted">八段小劇場都由這六個角色自己演，每一段每個人都有台詞。你會演到這些真實會遇到的戀愛情況：</p>
+    <h2>2.5 小時的流程</h2>
+    {
+      parts.map((part) => (
+        <div class="part">
+          <h3>
+            {part.title}
+            <span class="muted small">
+              {part.time}–{part.end}・{part.minutes} 分鐘
+            </span>
+          </h3>
+          <ol class="mx-flow">
+            {part.phases.map((p) => (
+              <li>
+                <span class="t">{p.time}</span>
+                <strong>{p.title}</strong>
+                <span class="m">{p.minutes} 分鐘</span>
+                <span class="d">{p.desc}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))
+    }
+  </section>
+
+  <section class="wrap mx-section">
+    <h2>你會經歷的互動</h2>
     <ul class="love">
       {
-        mystery.loveScenes.map((x) => (
+        mystery.interactions.map((x) => (
           <li>
             <strong>{x.title}</strong>
             <span>{x.desc}</span>
@@ -70,24 +122,60 @@ const hours = mysteryHours();
   </section>
 
   <section class="wrap mx-section">
-    <h2>2.5 小時的流程</h2>
-    <ol class="mx-flow">
+    <h2>六段小劇場</h2>
+    <p class="muted">都由這六個角色自己演，每一段每個人都有台詞，照唸就好。</p>
+    <ul class="love">
       {
-        tl.map((p) => (
+        mystery.scenes.map((x) => (
           <li>
-            <span class="t">{p.time}</span>
-            <strong>{p.title}</strong>
-            <span class="m">{p.minutes} 分鐘</span>
-            <span class="d">{p.desc}</span>
+            <strong>{x.title}</strong>
+            <span>{x.desc}</span>
           </li>
         ))
       }
-    </ol>
+    </ul>
+  </section>
+
+  <section class="wrap mx-section">
+    <h2>我們的承諾</h2>
+    <ul class="arts promises">
+      {
+        mystery.promises.map(([k, v]) => (
+          <li>
+            <strong>{k}</strong>
+            <span>{v}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="wrap mx-section">
+    <h2>結束後，你帶走的東西</h2>
+    <p class="muted">最後 30 分鐘離開角色。兩兩一組聊三個問題，每一題都可以 pass：</p>
+    <ol class="talk">{mystery.talk.map((q) => <li>{q}</li>)}</ol>
+    <p class="muted">每個人帶一張回家功課卡離開。{mystery.homework.intro}</p>
+    <ul class="love">
+      {
+        mystery.homework.items.map((it) => (
+          <li>
+            <strong>{it.title}</strong>
+            <span>
+              {it.who}：{it.text}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="wrap mx-section">
+    <h2>行前須知</h2>
+    <ul class="before">{mystery.beforeYouCome.map((t) => <li>{t}</li>)}</ul>
   </section>
 
   <section class="wrap mx-section">
     <h2>五堂課，藏在這場劇本殺裡</h2>
-    <p class="muted">劇本殺版是五堂課的體驗場。你會透過角色，先練習一次聆聽、吵架和說出口；最後 20 分鐘離開角色，再把它接回自己身上。</p>
     <ul class="arts">
       {
         mystery.arts.map(([art, how]) => (
@@ -98,7 +186,7 @@ const hours = mysteryHours();
         ))
       }
     </ul>
-    <p class="muted small">這不是聯誼，我們不配對。角色之間的感情線都在十年前的劇情裡，玩家之間不需要演戀愛。</p>
+    <p class="muted small">想更深入，可以看<a href={url('course/')}>五堂課的課程版</a>。</p>
   </section>
 
   <section class="wrap mx-section">
@@ -106,7 +194,7 @@ const hours = mysteryHours();
     <ol class="mx-rules">{mystery.rules.map((r) => <li set:html={inline(r)} />)}</ol>
     <div class="mx-actions">
       <a class="btn btn-primary" href={url('mystery/play/')}>打開我的劇本</a>
-      <a class="btn" href={url('course/')}>看五堂課的課程版</a>
+      <a class="btn" href={url('mystery/dm/')}>我是 DM</a>
     </div>
   </section>
 </Base>
@@ -124,6 +212,33 @@ const hours = mysteryHours();
     color: var(--ink);
     margin-bottom: 1.1em;
   }
+  .types {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  @media (max-width: 640px) {
+    .types {
+      grid-template-columns: 1fr;
+    }
+  }
+  .type h3 {
+    font-family: var(--serif);
+    color: var(--accent);
+  }
+  .type ul {
+    list-style: none;
+    padding: 0;
+    margin: 0.6em 0 0;
+    display: grid;
+    gap: 6px;
+  }
+  .type li {
+    margin: 0;
+  }
+  .type li strong {
+    margin-right: 0.5em;
+  }
   .role {
     padding: 0;
     overflow: hidden;
@@ -140,6 +255,36 @@ const hours = mysteryHours();
   }
   .role-text {
     padding: 14px 18px 16px;
+  }
+  .stuck {
+    margin: 0.5em 0 0.2em;
+    font-size: 0.95rem;
+  }
+  .stuck span {
+    display: inline-block;
+    margin-right: 0.5em;
+    padding: 0 0.5em;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+  .line {
+    font-family: var(--serif);
+    color: var(--ink-soft);
+    margin: 0;
+  }
+  .part {
+    margin-bottom: 1.4em;
+  }
+  .part h3 {
+    font-family: var(--serif);
+    margin: 0 0 0.4em;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.6em;
   }
   .love {
     list-style: none;
@@ -182,5 +327,18 @@ const hours = mysteryHours();
   .arts strong {
     color: var(--accent);
     font-family: var(--serif);
+  }
+  .promises li {
+    grid-template-columns: 9em 1fr;
+  }
+  @media (max-width: 520px) {
+    .promises li {
+      grid-template-columns: 1fr;
+      gap: 2px;
+    }
+  }
+  .talk li,
+  .before li {
+    margin-bottom: 0.4em;
   }
 </style>
