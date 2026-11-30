@@ -1016,7 +1016,7 @@ const pub = {
       <p class="muted">大家一起把故事拼起來。在還原或結局小劇場裡，有人說出下面的事，就打勾。</p>
       <ul class="dm-truths">${D.truths.length ? truths : ''}</ul>
       ${D.unsent ? `<h2>送出時刻：每個人手機裡的訊息</h2>
-      <p class="muted">第三幕讀完信後，前面並排放兩張椅子，燈只照這一區。照下面的順序點名：被點到的人坐到前面、面對大家，旁邊的空椅子代表收件人；先說要給誰、他是誰，再把訊息唸給大家聽，唸完大家一起說「收到了」。不想說的人說「我先留著」，不追問。</p>
+      <p class="muted">第三幕讀完信後，前面並排放兩張椅子，燈只照這一區。照下面的順序點名：每則訊息都寫給桌邊的人。被點到的人坐到前面，說「這則訊息，我要給＿＿」；收件人坐到旁邊那張椅子，聽完回一句「收到了」。六個人繞成一圈，每個人送一則、收一則。不想說的人說「我先留著」，不追問。</p>
       <ul class="dm-facts">${(D.sendOrder || D.endingOrder).map((id) => D.unsent[id] ? `<li><span class="topic">${esc(roleName[id])} → ${D.unsent[id].to}</span>${D.unsent[id].text}</li>` : '').join('')}</ul>` : ''}
       <h2>結局小劇場的順序</h2>
       <p class="muted">每個人在手機上選結局、自己演。點名字可以看他每個選項的台詞，有人卡住時可以提示。</p>
