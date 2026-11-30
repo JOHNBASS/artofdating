@@ -90,6 +90,7 @@ check(new Set(codes).size === codes.length, '每個角色的代碼要不一樣')
 const room = createHash('sha256').update(`aod-room:${passwords.dm}`).digest('hex').slice(0, 32);
 
 const clueById = Object.fromEntries(dm.clues.map((c) => [c.id, c]));
+const taskById = Object.fromEntries((dm.tasks || []).map((t) => [t.id, t]));
 const clueHtml = (c) =>
   `<div class="clue"><p class="clue-id">${esc(c.id)}</p><h4>${inline(c.title)}</h4>${md(c.text)}</div>`;
 const letterHtml = (id) => `<blockquote class="letter">${md(dm.letters[id])}</blockquote>`;
@@ -169,6 +170,12 @@ for (const id of roleIds) {
       .replace(/<p>\{\{信\}\}<\/p>/g, () => letterHtml(id))
       .replace(/<p>\{\{訊息\}\}<\/p>/g, () => unsentHtml(id))
       .replace(/<p>\{\{選擇\}\}<\/p>/g, () => choicesHtml(id))
+      // {{任務:r1}}：這個角色在這一輪（或這段小劇場演完之後）要做的事
+      .replace(/<p>\{\{任務:(\w+)\}\}<\/p>/g, (_, tid) => {
+        const items = taskById[tid]?.roles?.[id];
+        check(items?.length, `${id}.md 用到不存在的任務 ${tid}（或 dm.mjs 的 tasks 少了 ${id}）`);
+        return items?.length ? `<ol class="mx-tasks">${items.map((t) => `<li>${inline(t)}</li>`).join('')}</ol>` : '';
+      })
       .replace(/<p>\{\{小劇場:(\w+)\}\}<\/p>/g, (_, sid) => {
         check(dm.sceneScripts?.[sid], `${id}.md 用到不存在的小劇場 ${sid}`);
         return sceneHtml(sid, id);
@@ -192,6 +199,7 @@ for (const id of roleIds) {
     scripts[id][n] = toHostTokens(html);
   }
   for (const sid of Object.keys(dm.sceneScripts || {})) check(src.includes(`{{小劇場:${sid}}}`), `${id}.md 少了小劇場 ${sid}`);
+  for (const t of dm.tasks || []) check(src.includes(`{{任務:${t.id}}}`), `${id}.md 少了任務 ${t.id}（${t.title}）`);
   check(dm.letters[id], `dm.mjs 的 letters 少了 ${id}`);
   check(dm.unsent?.[id]?.text, `dm.mjs 的 unsent 少了 ${id}`);
   check(src.includes('{{訊息}}'), `${id}.md 少了 {{訊息}}（手機裡那則沒傳出去的訊息）`);
@@ -204,6 +212,10 @@ for (const id of roleIds) for (const g of dm.choices[id] || []) for (const o of 
 check(dm.endingOrder.length === roleIds.length && roleIds.every((id) => dm.endingOrder.includes(id)), 'endingOrder 要剛好列出六個角色');
 check(dm.reunionOrder?.length === roleIds.length && roleIds.every((id) => dm.reunionOrder.includes(id)), 'reunionOrder 要剛好列出六個角色');
 check(dm.sendOrder?.length === roleIds.length && roleIds.every((id) => dm.sendOrder.includes(id)), 'sendOrder（送出時刻點名的順序）要剛好列出六個角色');
+for (const t of dm.tasks || []) {
+  check(mystery.phases.some((p) => p.id === t.phase), `任務 ${t.id} 的 phase「${t.phase}」不是流程裡的段落`);
+  for (const rid of roleIds) check(t.roles?.[rid]?.length, `任務 ${t.id}（${t.title}）少了 ${roleNameById[rid]}`);
+}
 check(dm.loveOrder?.length === roleIds.length && roleIds.every((id) => dm.loveOrder.includes(id)), 'loveOrder（十年後的感情近況輪流說的順序）要剛好列出六個角色');
 // 小劇場同步會用標題找到「重逢的第一句話」和「結局小劇場」
 for (const id of roleIds) {
@@ -252,6 +264,7 @@ const dmData = {
   reunionOrder: dm.reunionOrder,
   sendOrder: dm.sendOrder,
   loveOrder: dm.loveOrder,
+  tasks: (dm.tasks || []).map((t) => ({ id: t.id, phase: t.phase, title: inline(t.title), roles: Object.fromEntries(roleIds.map((rid) => [rid, (t.roles[rid] || []).map(inline)])) })),
   room,
   // 小劇場同步用：每一段的台詞（誰說、說什麼）
   sceneLines: Object.fromEntries(

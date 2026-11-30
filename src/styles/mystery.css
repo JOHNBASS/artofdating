@@ -488,7 +488,19 @@
   margin: 0.6em 0 0;
 }
 
-/* 演完先討論 */
+/* 這一輪（或演完之後）你要做的事 */
+.mx-tasks {
+  margin: 0.4em 0 0.8em;
+  padding: 12px 14px 12px 2.2em;
+  border-radius: 10px;
+  background: var(--gold-soft);
+  border-left: 3px solid var(--gold);
+}
+.mx-tasks li {
+  margin: 0.3em 0;
+}
+
+/* 演完先討論（目前沒用到：演完之後改成每個角色自己的任務） */
 .scene-talk {
   margin: 0.9em 0 0;
   padding: 10px 14px;

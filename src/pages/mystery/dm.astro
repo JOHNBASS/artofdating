@@ -493,6 +493,30 @@ const pub = {
     width: 100%;
     font-size: 0.85rem;
   }
+  .dm-tasks {
+    margin: 0 0 6px;
+    padding: 6px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface);
+  }
+  .dm-tasks > summary {
+    cursor: pointer;
+    font-weight: 700;
+  }
+  .dm-tasks > ul {
+    list-style: none;
+    padding: 0;
+    margin: 6px 0 4px;
+    display: grid;
+    gap: 6px;
+  }
+  .dm-tasks ol {
+    margin: 2px 0 0;
+    padding-left: 1.4em;
+    color: var(--ink-soft);
+    font-size: 0.95rem;
+  }
   .dm-npc {
     margin: 0 0 12px;
   }
@@ -879,6 +903,19 @@ const pub = {
     return `<h3>音樂</h3><ul class="dm-bgm">${items.join('')}</ul>`;
   }
 
+  // 每個角色在這一段要做的事（劇本裡也有，DM 看全部，有人卡住可以去提醒）
+  function taskList(phaseId) {
+    const ts = (D.tasks || []).filter((t) => t.phase === phaseId);
+    if (!ts.length) return '';
+    return `<h3>每個角色要做的事</h3>${ts
+      .map(
+        (t) => `<details class="dm-tasks"><summary>${t.title}</summary><ul>${pub.roles
+          .map((r) => (t.roles[r.id]?.length ? `<li><strong>${esc(r.name)}</strong><ol>${t.roles[r.id].map((x) => `<li>${x}</li>`).join('')}</ol></li>` : ''))
+          .join('')}</ul></details>`,
+      )
+      .join('')}`;
+  }
+
   function playlistText() {
     const plain = (h) => {
       const d = document.createElement('div');
@@ -940,6 +977,7 @@ const pub = {
           <div class="dm-phase-body">
             <button type="button" class="btn-primary" data-start="${i}">${cur ? '重新計時這一段' : '開始這一段'}</button>
             ${bgmList(p.id)}
+            ${taskList(p.id)}
             ${dp.do.length ? `<h3>要做的事</h3><ul class="dm-checks">${dp.do.map((t, j) => `<li><label><input type="checkbox" data-check="${p.id}.${j}"${S.checks[`${p.id}.${j}`] ? ' checked' : ''} /> <span>${t}</span></label></li>`).join('')}</ul>` : ''}
             ${say.length ? `<h3>要說的話（「」裡是${esc(host().name)}說的）</h3><div class="dm-say">${say.map((t) => `<p>${t}</p>`).join('')}</div>` : ''}
             ${dp.tips.length ? `<h3>提醒</h3><ul class="dm-tips">${dp.tips.map((t) => `<li>${t}</li>`).join('')}</ul>` : ''}
