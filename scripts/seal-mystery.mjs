@@ -166,7 +166,7 @@ for (const id of roleIds) {
         check(clueById[cid], `${id}.md 用到不存在的線索 ${cid}`);
         return clueById[cid] ? clueHtml(clueById[cid]) : '';
       });
-    // 斷點：{{斷點:提示文字}}（單獨一行）。讀到這裡先停，大家一起互動完、梅姐說「繼續讀」，玩家按按鈕才看到下一段
+    // 斷點：{{斷點:提示文字}}（單獨一行）。讀到這裡先停，大家一起互動完、梅姐說「請繼續回憶」，玩家按按鈕才看到下一段
     const pieces = html.split(/<p>\{\{斷點:(.+?)\}\}<\/p>/);
     if (pieces.length > 1) {
       let out = `<div class="mx-chunk" data-chunk="0">${pieces[0]}</div>`;
