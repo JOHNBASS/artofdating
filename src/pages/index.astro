@@ -53,10 +53,10 @@ const roleGroups = [
 // 2.5 小時的四大段（photo-chapters：每一段一張照片，捲動時一張張換上來）
 // phone：手機上照片被裁成直的，要用多寬的檔案才不會放大（16:9 的要比 3:2 的寬）
 const partPhotos: Record<string, { name: string; ws: number[]; w: number; h: number; phone: number; alt: string }> = {
-  in: { name: 'ai-hero', ws: [960, 1280, 1672], w: 1672, h: 942, phone: 1100, alt: '傍晚的咖啡館，靠窗的長桌已經擺好杯盤和燭光，窗外是台北 101' },
-  play: { name: 'ai-e1-dinner', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '燭光桌上擺滿菜和茶杯，好幾雙手正在傳盤子、舉杯' },
-  end: { name: 'ai-e2-practice', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '咖啡館小圓桌上，一隻手拿著一張白色的小卡片' },
-  self: { name: 'ai-e3-home', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '夜裡的玄關，一隻手把摺好的小卡片放進大衣口袋' },
+  in: { name: 'ai-m-in', ws: [960, 1280, 1536], w: 1536, h: 864, phone: 1100, alt: '咖啡館的木桌上，好幾雙手拿起空白的名牌，旁邊是一本闔起來的舊點名簿和鉛筆' },
+  play: { name: 'ai-m-play', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '打開的時光膠囊鐵盒旁，好幾雙手互相傳遞空白的信封，桌上有熱可可和一盤餅乾' },
+  end: { name: 'ai-m-end', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '燈調暗的咖啡館裡，一張空椅子旁點著一盞小蠟燭燈，一個人拿著發亮的手機站在旁邊' },
+  self: { name: 'ai-m-self', ws: [768, 1536], w: 1536, h: 1024, phone: 760, alt: '咖啡館窗邊，兩個人隔著木桌聊天，桌上放著翻過來的名牌和一張小卡片' },
 };
 
 // 互動分成左右兩欄
@@ -320,21 +320,21 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           </div>
           <div class="hero__media span-6 start-7">
             <img
-              src={img('ai-s4-share-1024.jpg')}
-              srcset={srcset('ai-s4-share', [600, 1024])}
+              src={img('ai-m-hero-1024.jpg')}
+              srcset={srcset('ai-m-hero', [600, 1024])}
               sizes="(max-width: 1023px) 100vw, 44vw"
               width="1024"
               height="1536"
-              alt="燭光長桌上，好幾雙手把一盤青菜傳給對面的人，桌上擺著茶杯和小菜"
+              alt="山城咖啡館的木桌上，一個生鏽的時光膠囊鐵盒掛著密碼鎖，旁邊是用麻繩綁好的空白信封和兩杯熱可可，窗外是起霧的山"
               style="--ly-pos: 50% 40%; --ly-pos-phone: 50% 30%"
               fetchpriority="high"
               decoding="async"
               data-source="client"
-              data-subject="people"
+              data-subject="scene"
             />
             <div class="ly-float">
               <div class="ly-float__row"><span class="ly-live">含下午茶</span><span>{hours.start}–{hours.end}</span></div>
-              <div class="ly-float__title">最後 30 分鐘出戲，聊聊你自己</div>
+              <div class="ly-float__title">最後 {parts.find((p) => p.id === 'self')?.minutes} 分鐘出戲，聊聊你自己</div>
             </div>
           </div>
         </div>
@@ -368,12 +368,12 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           <figure class="frame frame--photo frame--tall span-4">
             <img
               class="frame__img"
-              src={img('ai-faq-1280.jpg')}
-              srcset={srcset('ai-faq', [1280, 1774])}
+              src={img('ai-m-ifyou-1280.jpg')}
+              srcset={srcset('ai-m-ifyou', [1280, 1536])}
               sizes="(max-width: 639px) 1520px, (max-width: 1023px) 100vw, 1220px"
-              width="1774"
-              height="887"
-              alt="一個人坐在窗邊，雙手捧著一杯熱茶，窗外是黃昏的台北"
+              width="1536"
+              height="768"
+              alt="一個人坐在咖啡館窗邊，雙手捧著杯子，看著窗外起霧的山和彎彎的山路"
               style="object-position: 50% 60%"
               loading="lazy"
               decoding="async"
@@ -397,12 +397,12 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           </div>
           <figure class="develop span-6 start-7" data-moment="picture-develops">
             <img
-              src={img('ai-s5-journey-1024.jpg')}
-              srcset={srcset('ai-s5-journey', [600, 1024])}
+              src={img('ai-m-story-1024.jpg')}
+              srcset={srcset('ai-m-story', [600, 1024])}
               sizes="(max-width: 1023px) 100vw, 44vw"
               width="1024"
               height="1536"
-              alt="兩個背著登山包的人站在山徑上，看著黃昏裡的台北盆地"
+              alt="一張褪色的舊照片：六個背著登山包的大學生站在山稜上，看著雲海和日出"
               loading="lazy"
               decoding="async"
               data-source="client"
@@ -522,12 +522,12 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           <figure class="frame frame--photo frame--tall span-4">
             <img
               class="frame__img"
-              src={img('ai-s1-listen-1024.jpg')}
-              srcset={srcset('ai-s1-listen', [600, 1024])}
+              src={img('ai-m-scene-1024.jpg')}
+              srcset={srcset('ai-m-scene', [600, 1024])}
               sizes="(max-width: 1023px) 100vw, 420px"
               width="1024"
               height="1536"
-              alt="咖啡館小桌兩側，一人雙手捧著茶杯，另一人攤開手正在說話"
+              alt="從上往下看的圓木桌，大家的手圍著中間一個空寶特瓶，桌上有熱可可和手機"
               style="object-position: 50% 62%"
               loading="lazy"
               decoding="async"
@@ -563,12 +563,12 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           <figure class="frame frame--photo frame--fill span-6 start-7">
             <img
               class="frame__img"
-              src={img('ai-s3-choose-1024.jpg')}
-              srcset={srcset('ai-s3-choose', [600, 1024])}
+              src={img('ai-m-promise-1024.jpg')}
+              srcset={srcset('ai-m-promise', [600, 1024])}
               sizes="(max-width: 1023px) 100vw, 44vw"
               width="1024"
               height="1536"
-              alt="燭光桌邊，一隻手把一把黃銅鑰匙放進另一個人攤開的掌心"
+              alt="咖啡館桌上一張畫著 X 的小卡片和一杯熱可可，旁邊椅子上放著一條針織毯"
               style="object-position: 50% 45%"
               loading="lazy"
               decoding="async"
@@ -615,12 +615,12 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           <figure class="frame frame--photo frame--fill span-6 start-7">
             <img
               class="frame__img"
-              src={img('ai-s2-repair-1024.jpg')}
-              srcset={srcset('ai-s2-repair', [600, 1024])}
+              src={img('ai-m-signup-1024.jpg')}
+              srcset={srcset('ai-m-signup', [600, 1024])}
               sizes="(max-width: 1023px) 100vw, 44vw"
               width="1024"
               height="1536"
-              alt="木桌上兩杯熱茶之間，一隻手輕輕伸向對面攤開的手"
+              alt="擺好六個杯子和六個空白信封的長木桌，六張空椅子在等人，窗外是山"
               style="object-position: 50% 55%"
               loading="lazy"
               decoding="async"
@@ -670,12 +670,12 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           <figure class="frame frame--photo frame--land span-4">
             <img
               class="frame__img"
-              src={img('ai-worries-1280.jpg')}
-              srcset={srcset('ai-worries', [640, 1280])}
+              src={img('ai-m-takehome-1280.jpg')}
+              srcset={srcset('ai-m-takehome', [640, 1280])}
               sizes="(max-width: 639px) 1280px, (max-width: 1023px) 100vw, 1000px"
               width="1280"
               height="720"
-              alt="檯燈下的木桌上，一本攤開的筆記本、一支筆和一杯茶"
+              alt="黃昏的咖啡館門口，一隻手把幾張空白小卡片放進大衣口袋，背後是山城的燈"
               loading="lazy"
               decoding="async"
               data-source="client"
