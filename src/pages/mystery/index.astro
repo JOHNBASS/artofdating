@@ -38,16 +38,22 @@ const hours = mysteryHours();
   <section class="wrap mx-section">
     <h2>你也想過這些問題嗎？</h2>
     <p class="muted">這場劇本殺不會給你標準答案。你會在一個角色裡，親身走過這些時刻，再帶著自己的答案回家。</p>
-    <ul class="arts themes">
+    <ol class="themes">
       {
-        themes.map((t) => (
+        themes.map((t, i) => (
           <li>
-            <strong>{t.q}</strong>
-            <span>{t.learn}</span>
+            <div class="themes__q">
+              <span class="themes__art">{String(i + 1).padStart(2, '0')}・{t.art}</span>
+              <strong>{t.q}</strong>
+            </div>
+            <p class="themes__learn">
+              <span>在劇本殺裡練習</span>
+              {t.learn}
+            </p>
           </li>
         ))
       }
-    </ul>
+    </ol>
     <p class="motto">{motto}</p>
   </section>
 
@@ -207,16 +213,65 @@ const hours = mysteryHours();
     color: var(--ink);
     margin-bottom: 1.1em;
   }
+  /* 你也想過這些問題嗎？：左邊問題、右邊在劇本殺裡練習什麼；窄螢幕上下排 */
+  .themes {
+    list-style: none;
+    padding: 0;
+    margin: 1.2em 0 0;
+    display: grid;
+    gap: 12px;
+  }
   .themes li {
-    grid-template-columns: 1fr;
-    gap: 2px;
+    margin: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    align-items: center;
+    gap: 10px 40px;
+    padding: 20px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
   }
-  .themes strong {
+  .themes__art {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .themes__q strong {
+    display: block;
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    line-height: 1.5;
     color: var(--ink);
+    text-wrap: balance;
   }
-  .themes li > span {
+  .themes__learn {
+    margin: 0;
+    padding-left: 24px;
+    border-left: 2px solid var(--line);
     color: var(--ink-soft);
-    font-size: 0.95rem;
+    line-height: 1.7;
+  }
+  .themes__learn span {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--gold);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+  @media (max-width: 720px) {
+    .themes li {
+      grid-template-columns: 1fr;
+      padding: 16px 18px;
+    }
+    .themes__learn {
+      padding: 10px 0 0;
+      border-left: 0;
+      border-top: 1px dashed var(--line);
+    }
   }
   .motto {
     font-family: var(--serif);
