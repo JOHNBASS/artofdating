@@ -30,9 +30,11 @@ export const eventEnd = (e) => iso(e.date, e.end);
 // 報名截止：有寫 deadline 就用它，沒寫就是活動開始時
 export const eventDeadline = (e) => (e.deadline ? iso(...e.deadline.trim().split(/\s+/)) : eventStart(e));
 
-// 還能報名的場次（還沒過報名截止時間），照活動時間排好
-export function upcomingEvents(now = new Date()) {
+// 還能報名的場次（還沒過報名截止時間），照活動時間排好。kind 給 'mystery' 或 'course' 時只拿那一種
+// （首頁只放劇本殺，課程頁只放課程體驗；測驗、抽卡、留言頁的報名區塊兩種都放）
+export function upcomingEvents(now = new Date(), kind = null) {
   return events
+    .filter((e) => !kind || e.kind === kind)
     .filter((e) => new Date(eventDeadline(e)) > now)
     .sort((a, b) => new Date(eventStart(a)) - new Date(eventStart(b)));
 }

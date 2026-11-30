@@ -53,7 +53,7 @@ const hours = mysteryHours();
 
   <section class="wrap mx-section">
     <h2>六個角色</h2>
-    <p class="muted">角色會依報名事先分好，活動前兩天告訴你。當天拿到名牌，用手機掃背面的 QR code 打開自己的劇本。</p>
+    <p class="muted">報名後先填<a href={url('mystery/match/')}>角色問卷</a>，主辦人依結果分好角色，活動前兩天告訴你。當天拿到名牌，用手機掃背面的 QR code 打開自己的劇本。</p>
     <div class="mx-grid">
       {
         mystery.roles.map((r) => (
@@ -164,6 +164,9 @@ const hours = mysteryHours();
   <section class="wrap mx-section">
     <h2>行前須知</h2>
     <ul class="before">{mystery.beforeYouCome.map((t) => <li>{t}</li>)}</ul>
+    <div class="mx-actions">
+      <a class="btn btn-primary" href={url('mystery/match/')}>填角色問卷：你適合演誰？</a>
+    </div>
   </section>
 
   <section class="wrap mx-section">

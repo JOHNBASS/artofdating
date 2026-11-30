@@ -4,6 +4,25 @@ import { sessions, schedule, classHours, agendaWithMinutes } from '../../data/se
 import { worries } from '../../data/worries.js';
 import WorryChart from '../../components/WorryChart.astro';
 import { url } from '../../scripts/paths.js';
+import { upcomingEvents, eventWhen, eventPlace, eventDeadline, eventDeadlineLabel, eventStart, eventEnd } from '../../data/events.js';
+import { absUrl } from '../../data/site.js';
+
+// 近期場次：課程頁只放課程體驗（劇本殺的場次在首頁）
+const courseEvents = upcomingEvents(new Date(), 'course');
+const eventLd = courseEvents.map((e) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Event',
+  name: e.title,
+  description: e.summary,
+  startDate: eventStart(e),
+  endDate: eventEnd(e),
+  eventStatus: 'https://schema.org/EventScheduled',
+  eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+  location: { '@type': 'Place', name: e.venue || e.city, address: { '@type': 'PostalAddress', addressLocality: e.city, addressCountry: 'TW' } },
+  image: [absUrl(e.session ? `og/s${e.session}.jpg` : 'share.jpg')],
+  organizer: { '@type': 'Organization', name: '關係練習室', url: absUrl('') },
+  offers: { '@type': 'Offer', url: e.signup, availability: 'https://schema.org/InStock' },
+}));
 
 const img = (f: string) => url(`assets/img/${f}`);
 const mainAction = '看五堂課';
@@ -57,7 +76,17 @@ const faqs = [
   description={`五堂課，每次${opening}用關係研究和練習學會聆聽、吵架、做選擇和靠近。以單身者為主，情侶也歡迎。`}
   moments={['word-rotate', 'lines-rise', 'counter-rolls', 'word-highlight', 'pinned-chapters', 'picture-develops']}
 >
+  {eventLd.length > 0 && <script is:inline type="application/ld+json" slot="head" set:html={JSON.stringify(eventLd)} />}
   <style is:inline slot="head">
+    /* 近期場次 */
+    #signup .ev-list { display: grid; gap: var(--s-5); align-content: start; }
+    #signup .ev[hidden] { display: none; }
+    #signup .ev { display: grid; gap: var(--s-2); justify-items: start; padding-top: var(--s-5); border-top: 1px solid color-mix(in srgb, var(--ink) 15%, transparent); }
+    #signup .ev h3 { margin: 0; }
+    #signup .ev p { margin: 0; }
+    #signup .ev .t-label { color: var(--accent); }
+    #signup .ev__when { font-weight: 500; }
+    #signup .ev__deadline { color: var(--accent); }
     .mark[data-mark="rings"] { --mark: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.9'%3E%3Ccircle cx='8.6' cy='12' r='6.4'/%3E%3Ccircle cx='15.4' cy='12' r='6.4'/%3E%3C/g%3E%3Cpath d='M12 6.45A6.4 6.4 0 0 1 12 17.55A6.4 6.4 0 0 1 12 6.45z'/%3E%3C/svg%3E"); }
     /* 頁面 CSS：只放視覺內部與套件沒有的部分 */
     .frame--square { aspect-ratio: 8 / 9; }
@@ -138,6 +167,7 @@ const faqs = [
         </div>
         <div class="nav__item"><a class="nav__link" href="#evening">流程</a></div>
         <div class="nav__item"><a class="nav__link" href="#faq">問答</a></div>
+        <div class="nav__item"><a class="nav__link" href="#signup">場次</a></div>
         <div class="nav__item"><a class="nav__link" href={url('mystery/')}>劇本殺版</a></div>
       </nav>
       <div class="nav__actions">
@@ -333,6 +363,38 @@ const faqs = [
         </div>
       </div>
     </section>
+
+    <section class="section" id="signup" aria-labelledby="signup-h">
+      <div class="wrap">
+        <div class="grid">
+          <div class="span-5 stack-4">
+            <h2 id="signup-h">近期場次</h2>
+            <p class="muted">先來一堂體驗看看。費用、地點和報名方式，以報名頁為準。</p>
+          </div>
+          <div class="span-6 start-7 ev-list" data-next-event>
+            {
+              courseEvents.map((e) => (
+                <article class="ev" data-until={eventDeadline(e)}>
+                  <p class="t-label">課程體驗{e.session ? `・第 ${e.session} 堂` : ''}</p>
+                  <h3>{e.title}</h3>
+                  <p class="ev__when">
+                    {eventWhen(e)}・{eventPlace(e)}
+                  </p>
+                  {eventDeadlineLabel(e) && <p class="ev__deadline">{eventDeadlineLabel(e)}</p>}
+                  <p>{e.summary}</p>
+                  <a class="btn btn--primary" href={e.signup} target="_blank" rel="noopener" data-signup="course">
+                    報名這一場
+                  </a>
+                </article>
+              ))
+            }
+            <div class="ev" data-ev-none hidden={courseEvents.length > 0}>
+              <p>下一場課程還在準備中，想第一個知道，歡迎<a class="link" href={url('contact/')}>留言給我</a>。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="footer closing" id="contact" aria-labelledby="close-h">
@@ -364,6 +426,22 @@ const faqs = [
       </div>
     </div>
   </footer>
+
+  <script>
+    import { track } from '../../scripts/track.js';
+    // 近期場次：打開網頁時把過了報名截止時間的藏起來；全部藏起來時顯示「還在準備中」
+    const now = Date.now();
+    document.querySelectorAll<HTMLElement>('[data-next-event]').forEach((box) => {
+      const items = Array.from(box.querySelectorAll<HTMLElement>('[data-until]'));
+      const live = items.filter((el) => new Date(el.dataset.until!).getTime() > now);
+      items.forEach((el) => (el.hidden = !live.includes(el)));
+      const none = box.querySelector<HTMLElement>('[data-ev-none]');
+      if (none) none.hidden = live.length > 0;
+    });
+    document.querySelectorAll<HTMLAnchorElement>('[data-signup]').forEach((a) =>
+      a.addEventListener('click', () => track('signup_click', { from: a.dataset.signup, link_url: a.href })),
+    );
+  </script>
 
   <script is:inline type="module">
     // 「四個擔心」的小圖：捲到時畫一次；減少動態效果、或瀏覽器不支援時直接顯示完成圖

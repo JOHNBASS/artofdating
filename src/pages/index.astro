@@ -21,7 +21,8 @@ const rolesAction = '看六個角色';
 const title = `《${mystery.title}》`;
 const hours = mysteryHours();
 const parts = mysteryParts();
-const events = upcomingEvents();
+// 首頁是劇本殺的頁面，只放劇本殺的場次（課程體驗放在課程頁）
+const events = upcomingEvents(new Date(), 'mystery');
 const base = url('');
 
 const img = (f: string) => url(`assets/img/${f}`);
@@ -72,7 +73,7 @@ const faqs = [
   { q: '這是要鼓勵大家結婚嗎？', a: `不是。${motto}單身是完整的人生；這場劇本殺陪你想清楚，自己想要什麼樣的關係。` },
   { q: '男女比例是多少？', a: `一桌 ${fact('人數')}。` },
   { q: '會不會要說很私人的事？', a: `不用。${promise('真實的事，自己決定說不說')}` },
-  { q: '怎麼知道自己要演誰？', a: before('要演誰') },
+  { q: '怎麼知道自己要演誰？', a: `${before('角色問卷')}${before('要演誰')}`, link: { href: url('mystery/match/'), label: '填角色問卷' } },
   { q: '要準備什麼？', a: before('手機') },
   { q: '費用多少？', a: `以報名頁為準。${before('下午茶').split('。').filter((t) => t.includes('下午茶')).at(-1) || '下午茶包含在活動裡'}。` },
 ];
@@ -717,6 +718,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
                 <div class="faq__item">
                   <h3>{f.q}</h3>
                   <p>{f.a}</p>
+                  {f.link && <a class="link" href={f.link.href}>{f.link.label}</a>}
                 </div>
               ))
             }

@@ -3,7 +3,7 @@
 import { absUrl } from '../data/site.js';
 import { sessions } from '../data/sessions.js';
 
-const pages = ['', 'course/', ...sessions.map((s) => `sessions/${s.num}/`), 'mystery/', 'quiz/', 'questions/', 'contact/', 'sources/'];
+const pages = ['', 'course/', ...sessions.map((s) => `sessions/${s.num}/`), 'mystery/', 'mystery/match/', 'quiz/', 'questions/', 'contact/', 'sources/'];
 
 export function GET() {
   const body = `<?xml version="1.0" encoding="UTF-8"?>

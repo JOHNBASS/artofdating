@@ -1,0 +1,381 @@
+---
+// 角色問卷：報名的玩家回答幾題，找出最適合自己演的角色，再用 LINE 傳給主辦人。
+// 配對看的是「演起來自不自在」，不看感情裡的傷口；題目和計分在 src/data/mystery-match.js。
+// 最後由主辦人分角色：兩個人最適合同一個角色時，看第二、第三順位。
+import Base from '../../layouts/Base.astro';
+import { mystery, coverSrc } from '../../data/mystery.js';
+import { matchMeta, genderQuestion, matchQuestions } from '../../data/mystery-match.js';
+import { url } from '../../scripts/paths.js';
+import '../../styles/mystery.css';
+
+const base = url('');
+const roles = mystery.roles.map((r) => ({
+  id: r.id,
+  name: r.name,
+  gender: r.gender,
+  blurb: r.blurb,
+  line: r.line,
+  alt: r.alt,
+  big: coverSrc(base, r.id, 1024),
+  small: coverSrc(base, r.id, 600),
+}));
+const total = matchQuestions.length + 1;
+---
+
+<Base title={`${matchMeta.title}｜${mystery.title}`} description={`${matchMeta.subtitle}。${matchMeta.intro}`} image="og/mystery.jpg">
+  <section class="wrap match" data-match={JSON.stringify({ roles, title: mystery.title })}>
+    <!-- 開始 -->
+    <div class="step" data-step="intro">
+      <p class="mx-eyebrow">{matchMeta.subtitle}</p>
+      <h1>{matchMeta.title}</h1>
+      <p class="mx-lead">{matchMeta.intro}</p>
+      <label class="name">
+        <span>你的名字（LINE 群組裡的名字，主辦人才知道是誰）</span>
+        <input type="text" name="name" maxlength="20" autocomplete="nickname" data-name />
+      </label>
+      <div class="mx-actions">
+        <button type="button" class="btn-primary" data-start>開始</button>
+      </div>
+      <p class="muted small">{matchMeta.note}</p>
+    </div>
+
+    <!-- 第 0 題：想演男生還是女生角色 -->
+    <div class="step" data-step="q0" hidden>
+      <p class="progress"><span>1 / {total}</span><span class="bar"><span style={`width:${(1 / total) * 100}%`}></span></span></p>
+      <h2>{genderQuestion.q}</h2>
+      <p class="muted small">{genderQuestion.hint}</p>
+      <div class="options">
+        {genderQuestion.options.map((o) => <button type="button" class="opt" data-gender={o.id}>{o.label}</button>)}
+      </div>
+    </div>
+
+    {
+      matchQuestions.map((q, qi) => (
+        <div class="step" data-step={`q${qi + 1}`} hidden>
+          <p class="progress">
+            <span>
+              {qi + 2} / {total}
+            </span>
+            <span class="bar">
+              <span style={`width:${((qi + 2) / total) * 100}%`} />
+            </span>
+          </p>
+          <h2>{q.q}</h2>
+          <div class="options">
+            {q.options.map((o, oi) => (
+              <button type="button" class="opt" data-q={qi} data-o={oi}>
+                {o.label}
+              </button>
+            ))}
+          </div>
+          <button type="button" class="back" data-back>
+            ← 上一題
+          </button>
+        </div>
+      ))
+    }
+
+    <!-- 結果 -->
+    <div class="step result" data-step="result" hidden>
+      <p class="mx-eyebrow">你最適合演</p>
+      <div class="top">
+        <img data-r-img alt="" width="1024" height="1536" decoding="async" />
+        <div class="top-text">
+          <h1><span data-r-name></span><span class="mx-tag" data-r-gender></span></h1>
+          <p data-r-blurb></p>
+          <p class="line" data-r-line></p>
+        </div>
+      </div>
+      <h2>為什麼是這個角色</h2>
+      <ul class="why" data-r-why></ul>
+      <h2>第二、第三順位</h2>
+      <ol class="next" data-r-next></ol>
+      <p class="muted small">最後由主辦人分角色，會盡量照你的結果；兩個人最適合同一個角色時，會參考第二、第三順位。角色會在活動前兩天公布。</p>
+      <div class="mx-actions">
+        <a class="btn btn-primary" data-line target="_blank" rel="noopener">用 LINE 傳給主辦人</a>
+        <button type="button" data-copy>複製結果</button>
+        <button type="button" data-restart>重新填一次</button>
+      </div>
+      <p class="muted small" data-copied role="status"></p>
+      <p class="muted small">想先多認識這六個人？看<a href={url('mystery/')}>劇本殺介紹</a>。</p>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { rankRoles } from '../../data/mystery-match.js';
+  import { track } from '../../scripts/track.js';
+  import { copyText } from '../../scripts/share-image.js';
+
+  type Role = { id: string; name: string; gender: string; blurb: string; line: string; alt: string; big: string; small: string };
+  const root = document.querySelector<HTMLElement>('[data-match]')!;
+  const { roles, title } = JSON.parse(root.dataset.match!) as { roles: Role[]; title: string };
+  const $ = <T extends HTMLElement = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const steps = Array.from(root.querySelectorAll<HTMLElement>('[data-step]'));
+  const qCount = root.querySelectorAll('[data-step^="q"]').length - 1;
+
+  let gender = 'any';
+  let answers: number[] = [];
+  let message = '';
+
+  const show = (name: string) => {
+    steps.forEach((s) => (s.hidden = s.dataset.step !== name));
+    root.scrollIntoView({ block: 'start' });
+  };
+
+  $('[data-start]').addEventListener('click', () => {
+    answers = [];
+    show('q0');
+    track('role_match_start');
+  });
+
+  root.querySelectorAll<HTMLButtonElement>('[data-gender]').forEach((b) =>
+    b.addEventListener('click', () => {
+      gender = b.dataset.gender!;
+      show('q1');
+    }),
+  );
+
+  root.querySelectorAll<HTMLButtonElement>('[data-q]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const qi = Number(b.dataset.q);
+      answers[qi] = Number(b.dataset.o);
+      answers.length = qi + 1;
+      if (qi + 1 < qCount) show(`q${qi + 2}`);
+      else finish();
+    }),
+  );
+
+  root.querySelectorAll<HTMLButtonElement>('[data-back]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const step = b.closest<HTMLElement>('[data-step]')!.dataset.step!;
+      const n = Number(step.slice(1));
+      show(`q${n - 1}`);
+    }),
+  );
+
+  $('[data-restart]').addEventListener('click', () => show('intro'));
+
+  function finish() {
+    const allowed = roles.filter((r) => gender === 'any' || r.gender === gender).map((r) => r.id);
+    const ranked = rankRoles(answers, allowed);
+    const byId = Object.fromEntries(roles.map((r) => [r.id, r]));
+    const top = byId[ranked[0].id];
+
+    const img = $<HTMLImageElement>('[data-r-img]');
+    img.src = top.big;
+    img.alt = top.alt;
+    $('[data-r-name]').textContent = top.name;
+    $('[data-r-gender]').textContent = top.gender;
+    $('[data-r-blurb]').textContent = top.blurb;
+    $('[data-r-line]').textContent = top.line;
+
+    const why = $('[data-r-why]');
+    why.innerHTML = '';
+    const reasons = ranked[0].why.length ? ranked[0].why : ['你的回答，整體最接近這個角色'];
+    reasons.slice(0, 5).forEach((t) => {
+      const li = document.createElement('li');
+      li.textContent = t;
+      why.appendChild(li);
+    });
+
+    const next = $('[data-r-next]');
+    next.innerHTML = '';
+    ranked.slice(1, 3).forEach((r) => {
+      const role = byId[r.id];
+      const li = document.createElement('li');
+      li.innerHTML = `<img src="${role.small}" alt="" width="600" height="900" loading="lazy" /><span><strong></strong><span class="b"></span></span>`;
+      li.querySelector('strong')!.textContent = role.name;
+      li.querySelector('.b')!.textContent = role.line;
+      next.appendChild(li);
+    });
+
+    const name = $<HTMLInputElement>('[data-name]').value.trim() || '（沒有填名字）';
+    const want = gender === 'any' ? '都可以' : `${gender}生角色`;
+    message = [
+      `【${title}｜角色問卷】`,
+      `我是：${name}`,
+      `想演：${want}`,
+      `最適合：${ranked
+        .slice(0, 3)
+        .map((r, i) => `${i + 1}. ${byId[r.id].name}`)
+        .join('　')}`,
+    ].join('\n');
+    $<HTMLAnchorElement>('[data-line]').href = `https://line.me/R/share?text=${encodeURIComponent(message)}`;
+    $('[data-copied]').textContent = '';
+    show('result');
+    track('role_match_complete', { role: top.id, gender });
+  }
+
+  $('[data-line]').addEventListener('click', () => track('role_match_send', { method: 'line' }));
+  $('[data-copy]').addEventListener('click', async () => {
+    const ok = await copyText(message);
+    $('[data-copied]').textContent = ok ? '已複製，貼到 LINE 群組或私訊主辦人就好。' : message;
+    track('role_match_send', { method: 'copy' });
+  });
+</script>
+
+<style>
+  .match {
+    padding-top: 2.2em;
+    padding-bottom: 3em;
+    max-width: 680px;
+  }
+  .step[hidden] {
+    display: none;
+  }
+  h1 {
+    margin: 0.1em 0 0.3em;
+  }
+  .name {
+    display: grid;
+    gap: 6px;
+    margin: 1.4em 0 0.4em;
+  }
+  .name span {
+    font-weight: 500;
+  }
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    margin: 0 0 1em;
+    font-variant-numeric: tabular-nums;
+  }
+  .progress .bar {
+    flex: 1;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    overflow: hidden;
+  }
+  .progress .bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+  .step h2 {
+    font-family: var(--serif);
+    margin: 0 0 0.6em;
+  }
+  .options {
+    display: grid;
+    gap: 10px;
+    margin: 1em 0 1.2em;
+  }
+  .opt {
+    text-align: left;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    font-size: 1.02rem;
+    line-height: 1.5;
+    white-space: normal;
+  }
+  /* 手機點完一題，下一題同一個位置不要留著反白：hover 只給有滑鼠的裝置 */
+  .opt:focus-visible {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  @media (hover: hover) {
+    .opt:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+  }
+  .back {
+    border: 0;
+    background: none;
+    color: var(--ink-soft);
+    padding: 6px 0;
+    min-height: 44px;
+  }
+  .result h2 {
+    font-size: 1.1rem;
+    margin: 1.6em 0 0.5em;
+  }
+  .top {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 20px;
+    align-items: start;
+    margin-top: 0.4em;
+  }
+  @media (max-width: 520px) {
+    .top {
+      grid-template-columns: 1fr;
+    }
+  }
+  .top img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 16px;
+    background: var(--surface-2);
+    box-shadow: var(--shadow);
+  }
+  @media (max-width: 520px) {
+    .top img {
+      aspect-ratio: 4 / 3;
+      object-position: center 35%;
+    }
+  }
+  .top h1 {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 0;
+  }
+  .top .line {
+    font-family: var(--serif);
+    color: var(--ink-soft);
+  }
+  .why {
+    padding-left: 1.2em;
+    margin: 0;
+  }
+  .why :global(li) {
+    margin-bottom: 0.3em;
+  }
+  .next {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .next :global(li) {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 12px;
+    align-items: center;
+    margin: 0;
+    padding: 8px 12px 8px 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+  }
+  .next :global(img) {
+    width: 56px;
+    height: 56px;
+    object-fit: cover;
+    object-position: center 30%;
+    border-radius: 10px;
+  }
+  .next :global(strong) {
+    display: block;
+    font-family: var(--serif);
+  }
+  .next :global(.b) {
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+  }
+</style>
