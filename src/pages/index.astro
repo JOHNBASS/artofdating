@@ -2,7 +2,7 @@
 // 首頁：給單身的情感劇本殺《沒寄出的信》。用 tasteskill 的版型系統（Landing.astro、public/assets）。
 // 文字和數字都從資料檔來：劇本殺在 src/data/mystery.js，場次在 src/data/events.js。
 import Landing from '../layouts/Landing.astro';
-import { mystery, stuckTypes, mysteryParts, mysteryHours, coverSrc } from '../data/mystery.js';
+import { mystery, themes, motto, mysteryParts, mysteryHours, coverSrc } from '../data/mystery.js';
 import {
   upcomingEvents,
   eventWhen,
@@ -37,22 +37,17 @@ const fact = (k: string) => (mystery.facts.find(([key]) => key === k) || [])[1] 
 const before = (word: string) => mystery.beforeYouCome.find((t) => t.includes(word)) || '';
 const promise = (k: string) => (mystery.promises.find(([key]) => key === k) || [])[1] || '';
 
-// 「如果你……」：把六個角色卡住的地方，改用「你」來說（不貼標籤）。順序跟著 stuckTypes 分兩組；
-// 之後新增或改名的角色沒寫在這裡時，先用資料裡的 stuck
-const youLines: Record<string, string> = {
-  ashan: '你對一個人好，都用做的，一句喜歡也說不出口。',
-  xiaoqing: '曖昧了好幾個月，你還是不敢問一句「我們算什麼」。',
-  anan: '被問到想要什麼，你總是先問對方想要什麼。',
-  aliang: '你很會開始一段感情，卻總是走不過半年。',
-  amu: '一吵架你就不說話，等它自己過去。',
-  feifei: '每次快要定下來，你就找到一個離開的理由。',
-};
-const groups = (['say', 'stay'] as const).map((type) => ({
-  type,
-  label: stuckTypes[type].label,
-  desc: stuckTypes[type].desc,
-  lines: mystery.roles.filter((r) => r.type === type).map((r) => youLines[r.id] || r.stuck),
-}));
+// 「你也想過這些問題嗎？」：左欄是從五堂課發想的情感問題，右欄是在劇本殺裡會練習的事。
+// 不寫哪個角色對應哪一題，保留神秘感（資料在 src/data/mystery.js 的 themes）
+const groups = [
+  { label: '你也想過', desc: '很多人心裡都有這些問題，只是很少有機會好好想一想。', lines: themes.map((t) => t.q) },
+  { label: '在劇本殺裡，你會練習', desc: '不是上課。你會在一個角色裡，親身走過這些時刻。', lines: themes.map((t) => t.learn) },
+];
+// 角色分成男生、女生兩組（選單和角色區塊用）
+const roleGroups = [
+  { label: '三個男生', roles: mystery.roles.filter((r) => r.gender === '男') },
+  { label: '三個女生', roles: mystery.roles.filter((r) => r.gender === '女') },
+];
 
 // 2.5 小時的四大段（photo-chapters：每一段一張照片，捲動時一張張換上來）
 // phone：手機上照片被裁成直的，要用多寬的檔案才不會放大（16:9 的要比 3:2 的寬）
@@ -73,7 +68,8 @@ const firstPart = (mystery.parts.find((p) => p.id === 'in')?.desc || '').split('
 const faqs = [
   { q: '一個人來可以嗎？', a: `可以，一個人報名就好。${firstPart}` },
   { q: '沒玩過劇本殺、不會演戲，可以嗎？', a: `可以。${promise('不用會演戲')}` },
-  { q: '這是聯誼嗎？會配對嗎？', a: `不是聯誼，也不配對。雙方都在交換卡上勾，才會交換聯絡方式。` },
+  { q: '這是聯誼嗎？會配對嗎？', a: `不是聯誼，也不配對。同一場的玩家活動前就會在同一個 LINE 群組裡。結束時有一張「想再聊聊卡」：想多認識誰就勾他，雙方都勾，主辦人才會私下告訴你們兩個；沒勾成的，不會告訴任何人。` },
+  { q: '這是要鼓勵大家結婚嗎？', a: `不是。${motto}單身是完整的人生；這場劇本殺陪你想清楚，自己想要什麼樣的關係。` },
   { q: '男女比例是多少？', a: `一桌 ${fact('人數')}。` },
   { q: '會不會要說很私人的事？', a: `不用。${promise('真實的事，自己決定說不說')}` },
   { q: '怎麼知道自己要演誰？', a: before('要演誰') },
@@ -112,7 +108,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
 
 <Landing
   title={`關係練習室：給單身的情感劇本殺${title}`}
-  description={`台北，一桌 6 人，${hours.start} 到 ${hours.end}，沒有命案。給曖昧說不出口、感情走不下去的單身，最後 30 分鐘出戲，聊聊自己。`}
+  description={`台北，一桌 6 人，${hours.start} 到 ${hours.end}，沒有命案。給單身的情感劇本殺：在角色裡練習怎麼建立關係、怎麼走得長。${motto}`}
   moments={['photo-chapters', 'picture-develops']}
   ogImage="og/mystery.jpg"
   buttons="block"
@@ -123,6 +119,20 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
     /* 中文標題只在詞組之間換行（<wbr>）；書名號用半形寬，《沒寄出的信》才放得進一行 */
     #hero-h, #close-h { word-break: keep-all; }
     #hero-h .book { font-feature-settings: "halt"; white-space: nowrap; }
+    /* 電腦版也跟平板一樣：每一段「至少」一或兩屏，放不下就自己長高。
+       原本 1280 以上是固定高度，矮的螢幕（1366×768、1280×720 的筆電扣掉瀏覽器工具列）
+       內容會壓到下一段。捲動換照片的流程區（photo-chapters）高度由它自己決定，不動。 */
+    @media (min-width: 1280px) {
+      main > section.section:not(.hero):not([data-moment="photo-chapters"]), footer.footer.closing {
+        height: auto; min-height: calc(var(--h, 1) * 100vh); min-height: calc(var(--h, 1) * 100svh);
+        display: flex; flex-direction: column;
+      }
+      main > section.section:not(.hero):not([data-moment="photo-chapters"]) > .wrap, footer.footer.closing > .wrap {
+        flex: 1 0 auto; height: auto; min-height: 0;
+      }
+      /* 填滿剩下空間的區塊（照片、清單）至少是自己內容的高度，不會被壓扁而溢出 */
+      main > section.section:not(.hero):not([data-moment="photo-chapters"]) > .wrap > .fill { flex: 1 0 auto; }
+    }
     /* 列表的說明是要讀的字：16px、墨色 */
     .rows__name .desc { display: block; margin-top: var(--s-1); font-weight: 400; color: var(--ink); }
     /* 如果你：兩組各三句，照片在右邊 */
@@ -138,12 +148,13 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
     /* 兩欄字、照片在右邊的區塊（如果你、桌上的事）：照片佔右邊四欄，跟字一樣高 */
     /* 兩組並排時共用同一組列高（subgrid），左右每一句的格線對齊 */
     @media (min-width: 640px) {
-      .you { grid-template-rows: repeat(5, auto) 1fr; align-items: start; }
-      .you > .you-group { grid-row: 1 / span 5; display: grid; grid-template-rows: subgrid; row-gap: 0; align-self: stretch; }
+      /* 兩欄對齊成同一個表格：標題、說明＋五個問題 = 7 列（themes 增減時，這裡的 7、span 7、第 8 列要一起改） */
+      .you { grid-template-rows: repeat(7, auto) 1fr; align-items: start; }
+      .you > .you-group { grid-row: 1 / span 7; display: grid; grid-template-rows: subgrid; row-gap: 0; align-self: stretch; }
       .you > .you-group > .rows { display: contents; }
       .you > .you-group > .t-label { margin-bottom: var(--s-3); }
       .you > .you-group > p:not(.t-label) { margin-bottom: var(--s-3); }
-      .you > .you-end { grid-row: 6; align-self: start; }
+      .you > .you-end { grid-row: 8; align-self: start; }
     }
     @media (min-width: 1024px) {
       .you > .frame--tall { grid-column: 9 / span 4; grid-row: 1 / -1; align-self: stretch; aspect-ratio: auto; }
@@ -201,7 +212,6 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
     .roles .tile__media > img { object-position: 50% 25%; }
     .roles .tile__head { justify-content: flex-start; gap: var(--s-2); }
     .roles .tile__head > span { color: var(--muted); font-size: var(--t-small); }
-    .role__stuck .t-label { display: block; color: var(--muted); }
     .role__line { font-family: var(--font-display); color: var(--muted); }
     @media (min-width: 1280px) { #roles .section-head { max-width: none; } }
     @media (min-width: 1024px) and (max-width: 1279px) { #roles { --h: 2; } .roles > .roles__group { grid-column: 1 / -1; } .roles__row > .tile { --tile-ratio: 1 / 1; } }
@@ -265,17 +275,15 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           <div class="nav__menu">
             <div class="wrap grid">
               {
-                groups.map((g) => (
+                roleGroups.map((g) => (
                   <div class="menu-col span-3">
                     <p class="t-label">{g.label}</p>
-                    {mystery.roles
-                      .filter((r) => r.type === g.type)
-                      .map((r) => (
-                        <a href={`#role-${r.id}`}>
-                          {r.name}
-                          <span>{r.stuck}</span>
-                        </a>
-                      ))}
+                    {g.roles.map((r) => (
+                      <a href={`#role-${r.id}`}>
+                        {r.name}
+                        <span>{r.line}</span>
+                      </a>
+                    ))}
                   </div>
                 ))
               }
@@ -303,7 +311,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
           <div class="hero__text span-5">
             <p class="hero__kicker">台北・6 人一桌・2.5 小時・沒有命案</p>
             <h1 id="hero-h">給單身的<wbr />情感劇本殺<wbr /><span class="book">{title}</span></h1>
-            <p class="hero__lead">曖昧很久說不出口，或每段感情都走不下去？用 <span class="nowrap">2.5 小時</span>，在六個角色身上，看懂自己是怎麼愛人的。</p>
+            <p class="hero__lead">想談一段走得長的感情、怕婚姻，或一個人也過得很好？用 <span class="nowrap">2.5 小時</span>，在一個角色裡，看懂自己是怎麼愛人的。</p>
             <div class="btn-row">
               <a class="btn btn--primary" href="#signup">{mainAction}<Fragment set:html={arrow} /></a>
               <a class="btn btn--secondary" href="#roles">{rolesAction}</a>
@@ -335,7 +343,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
     <section class="section" id="ifyou" aria-labelledby="ifyou-h">
       <div class="wrap">
         <div class="section-head">
-          <h2 id="ifyou-h">如果你也卡在這些地方</h2>
+          <h2 id="ifyou-h">你也想過這些問題嗎？</h2>
         </div>
         <div class="grid you fill">
           {
@@ -354,7 +362,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
             ))
           }
           <div class="you-end span-8">
-            <p>這六種，剛好是這場劇本殺裡的六個人。</p>
+            <p>{motto}</p>
           </div>
           <figure class="frame frame--photo frame--tall span-4">
             <img
@@ -411,12 +419,11 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
         </div>
         <div class="grid roles">
           {
-            groups.map((g) => (
+            roleGroups.map((g) => (
               <div class="roles__group span-6">
                 <p class="t-label">{g.label}</p>
                 <div class="roles__row">
-                  {mystery.roles
-                    .filter((r) => r.type === g.type)
+                  {g.roles
                     .map((r) => {
                       const c = cover(r.id);
                       return (
@@ -440,10 +447,6 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
                             <span>{r.gender}</span>
                           </div>
                           <p>{r.blurb}</p>
-                          <p class="role__stuck">
-                            <span class="t-label">卡在</span>
-                            {r.stuck}
-                          </p>
                           <p class="role__line">{r.line}</p>
                         </article>
                       );

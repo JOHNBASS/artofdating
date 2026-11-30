@@ -1,5 +1,5 @@
 ---
-// 列印包：角色名牌（背面有 QR code）、線索卡、七封信、問題卡、觀察表、欣賞卡、回家功課卡、交換卡。要 DM 密碼。
+// 列印包：角色名牌（背面有 QR code）、線索卡、七封信、問題卡、觀察表、欣賞卡、回家功課卡、想再聊聊卡。要 DM 密碼。
 import Base from '../../layouts/Base.astro';
 import { mystery, hosts, hostGender } from '../../data/mystery.js';
 import sealed from '../../data/mystery-sealed.json';
@@ -25,7 +25,7 @@ const sections = [
   ['observer', '觀察表（4 張）'],
   ['thanks', '欣賞卡（30 張）'],
   ['homework', '回家功課卡（8 張，雙面：長邊翻頁）'],
-  ['exchange', '交換卡（8 張）'],
+  ['exchange', '想再聊聊卡（8 張）'],
 ];
 ---
 
@@ -270,13 +270,15 @@ const sections = [
   .pr-hw {
     display: flex;
     flex-direction: column;
-    gap: 2.2mm;
-    font-size: 10.5pt;
-    line-height: 1.6;
+    gap: 1.6mm;
+    font-size: 9.5pt;
+    line-height: 1.5;
+    padding-top: 4.5mm;
+    padding-bottom: 4.5mm;
   }
   .pr-hw h3 {
     margin: 0;
-    font-size: 15pt;
+    font-size: 13.5pt;
   }
   .pr-hw .intro {
     margin: 0 0 1mm;
@@ -284,7 +286,7 @@ const sections = [
   }
   .pr-hw .item h4 {
     margin: 0;
-    font-size: 11pt;
+    font-size: 10.5pt;
   }
   .pr-hw .item p {
     margin: 0;
@@ -498,17 +500,17 @@ const sections = [
       .join('')}</div>`;
     const hwBack = `<div class="pr-cut pr-hw back"><div class="note">${D.hostNote || ''}</div>
       <p class="optin"><span class="box"></span>我願意收到下一場活動的通知</p>
-      <p class="contact">LINE 或 Email：</p><div class="lines"></div><p class="hint">勾了才會聯絡你；沒勾，我們不會主動打擾。</p></div>`;
+      <p class="contact">我的名字（LINE 群組裡的名字）：</p><div class="lines"></div><p class="hint">勾了才會私訊你下一場的消息；沒勾，我們不會主動打擾。</p></div>`;
     const homework = Array.from({ length: 4 })
       .map(() => `<div class="pr-page pr-halves">${hwFront}${hwFront}</div><div class="pr-page pr-halves">${hwBack}${hwBack}</div>`)
       .join('');
 
-    // 交換卡：勾想再聊聊的人（角色名字），雙方都勾才交換
-    const exCard = `<div class="pr-cut pr-ex"><p class="pr-q-mark">交換卡・《${esc(pub.title)}》</p>
-      <p>今天想再聊聊的人（可以複選，也可以都不勾）：</p>
+    // 想再聊聊卡：大家本來就在同一個 LINE 群組；勾想多認識的人（角色名字），雙方都勾，主辦人才私下告訴兩個人
+    const exCard = `<div class="pr-cut pr-ex"><p class="pr-q-mark">想再聊聊卡・《${esc(pub.title)}》</p>
+      <p>今天想多認識的人（可以複選，也可以都不勾）：</p>
       <ul class="names">${pub.roles.map((r) => `<li><span class="box"></span>${esc(r.name)}</li>`).join('')}</ul>
-      <p>我今天演的是：＿＿＿＿＿</p><p>我的 LINE 或 IG：＿＿＿＿＿＿＿＿＿</p>
-      <p class="hint">雙方都勾，主辦人才會幫你們交換；沒有勾成的，不會告訴任何人。</p></div>`;
+      <p>我今天演的是：＿＿＿＿＿</p><p>我的名字：＿＿＿＿＿＿＿＿＿</p>
+      <p class="hint">雙方都勾，主辦人會私下告訴你們兩個；沒有勾成的，不會告訴任何人。</p></div>`;
     const exchange = `<div class="pr-page pr-grid" style="grid-template-rows:repeat(4,1fr)">${Array.from({ length: 8 }).map(() => exCard).join('')}</div>`;
 
     const sec = (id, title, html) => `<div class="pr-sec" data-sec-block="${id}"><h2 class="pr-sec-title">${title}</h2>${html}</div>`;
@@ -520,7 +522,7 @@ const sections = [
       sec('observer', '觀察表', observer),
       sec('thanks', '欣賞卡', thanks),
       sec('homework', '回家功課卡（正面、背面交錯，雙面列印選「長邊翻頁」）', homework),
-      sec('exchange', '交換卡', exchange),
+      sec('exchange', '想再聊聊卡', exchange),
     ].join('');
     $('[data-gate]').hidden = true;
     $('[data-ready]').hidden = false;
