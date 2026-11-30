@@ -141,6 +141,8 @@ for (const [sid, sc] of Object.entries(dm.sceneScripts || {})) {
   const speakers = new Set(sc.lines.map(([w]) => w).filter(Boolean));
   for (const id of roleIds) check(speakers.has(id), `小劇場 ${sc.no}${sc.title} 裡，${roleNameById[id]} 沒有台詞`);
   for (const w of speakers) check(roleIds.includes(w), `小劇場 ${sc.title} 有不認得的角色 ${w}`);
+  // 小劇場不用「內心的聲音」（使用者覺得太亂），心裡的話寫成演員自己的表情和停頓
+  for (const [w, t] of sc.lines) check(!(w && /^【.+的內心】/.test(t)), `小劇場 ${sc.title} 有內心的聲音：${t.slice(0, 20)}…`);
 }
 
 // 劇本：## 第一幕 … ## 第三幕
