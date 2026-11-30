@@ -26,8 +26,9 @@ export const motto = '結婚不是目的，幸福才是。';
 export const mystery = {
   title: '沒寄出的信',
   tagline: '十年前沒說出口的話，今天還來得及嗎？',
-  summary: '一場 2.5 小時的情感推理劇本殺。沒有命案，要解開的是人心。',
-  // 場地多留 30 分鐘彈性時間：晚到、某一段演得比較久、結束後想留下來聊的人
+  summary: '一場 3 小時的情感推理劇本殺。沒有命案，要解開的是人心。',
+  // 對外（首頁、報名頁、分享圖）一律寫 3 小時，比較保險；劇本和 DM 控制台照 2.5 小時帶完。
+  // 多的 30 分鐘是彈性時間：晚到、某一段演得比較久、結束後想留下來聊的人
   bufferMinutes: 30,
   premise: [
     '十年前，大學登山社的六個人，畢業那天在學校旁的「山腳咖啡」埋下時光膠囊。',
@@ -36,7 +37,7 @@ export const mystery = {
   ],
   facts: [
     ['人數', '6 人（3 男 3 女，角色依本人性別，不反串）'],
-    ['時間', '2.5 小時（最後 36 分鐘出戲，聊聊你自己），另外預留 30 分鐘彈性時間'],
+    ['時間', '3 小時，時間抓得寬，不趕（劇情結束後出戲，聊聊你自己）'],
     ['類型', '情感＋輕推理，沒有命案'],
     ['適合', '單身，第一次玩劇本殺也可以'],
   ],
@@ -107,7 +108,7 @@ export const mystery = {
     { id: 'talk', part: 'self', title: '討論：從角色走回自己', minutes: 20, desc: '兩兩對談三個問題，每一題都可以 pass；寫欣賞卡' },
     { id: 'closing', part: 'self', title: '回家功課與想再聊聊卡', minutes: 10, desc: '帶走一張回家功課卡；想多認識誰，在「想再聊聊卡」上勾，雙方都勾，主辦人才私下告訴你們' },
   ],
-  // 首頁「2.5 小時怎麼過」的四大段
+  // 首頁流程的四大段
   parts: [
     { id: 'in', title: '進入角色', desc: '拿名牌、先讀幾分鐘劇本，就用角色的身分點名、點一杯當年的飲料，十分鐘內就認識所有人。' },
     { id: 'play', title: '劇情與互動', desc: '解開膠囊、演小劇場、問問題、找線索。每一段每個人都有台詞，照唸就好。' },
@@ -233,7 +234,8 @@ export function mysteryParts() {
 // 角色封面圖（public/assets/img/mystery/cover-<角色>-<寬>.jpg，AI 生成的虛構人物，不劇透）
 export const coverSrc = (base, id, w) => `${base}assets/img/mystery/cover-${id}-${w}.jpg`;
 
-// 總長：活動幾分鐘（2.5 小時）、另外預留幾分鐘彈性時間
+// 總長：total 是劇本本身（2.5 小時，DM 照這個帶），booking 是對外寫的時間（加上彈性時間，3 小時）。
+// 首頁、報名頁、分享圖一律用 booking。
 export const mysteryHours = () => {
   const minutes = mystery.phases.reduce((s, p) => s + p.minutes, 0);
   const h = (m) => `${m / 60} 小時`;

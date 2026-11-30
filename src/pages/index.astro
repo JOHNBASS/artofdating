@@ -50,7 +50,7 @@ const roleGroups = [
   { label: '三個女生', roles: mystery.roles.filter((r) => r.gender === '女') },
 ];
 
-// 2.5 小時的四大段（photo-chapters：每一段一張照片，捲動時一張張換上來）
+// 流程的四大段（photo-chapters：每一段一張照片，捲動時一張張換上來）
 // phone：手機上照片被裁成直的，要用多寬的檔案才不會放大（16:9 的要比 3:2 的寬）
 const partPhotos: Record<string, { name: string; ws: number[]; w: number; h: number; phone: number; alt: string }> = {
   in: { name: 'ai-m-in', ws: [960, 1280, 1536], w: 1536, h: 864, phone: 1100, alt: '咖啡館的木桌上，好幾雙手拿起空白的名牌，旁邊是一本闔起來的舊點名簿和鉛筆' },
@@ -109,7 +109,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
 
 <Landing
   title={`關係練習室：給單身的情感劇本殺${title}`}
-  description={`台北，一桌 6 人，${hours.total}，沒有命案。給單身的情感劇本殺：在角色裡練習怎麼建立關係、怎麼走得長。${motto}`}
+  description={`台北，一桌 6 人，${hours.booking}，沒有命案。給單身的情感劇本殺：在角色裡練習怎麼建立關係、怎麼走得長。${motto}`}
   moments={['photo-chapters', 'picture-develops']}
   ogImage="og/mystery.jpg"
   buttons="block"
@@ -310,9 +310,9 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
       <div class="wrap">
         <div class="hero-text grid hero__grid">
           <div class="hero__text span-5">
-            <p class="hero__kicker">台北・6 人一桌・2.5 小時・沒有命案</p>
+            <p class="hero__kicker">台北・6 人一桌・{hours.booking}・沒有命案</p>
             <h1 id="hero-h">給單身的<wbr />情感劇本殺<wbr /><span class="book">{title}</span></h1>
-            <p class="hero__lead">想談一段走得長的感情、怕婚姻，或一個人也過得很好？用 <span class="nowrap">2.5 小時</span>，在一個角色裡，看懂自己是怎麼愛人的。</p>
+            <p class="hero__lead">想談一段走得長的感情、怕婚姻，或一個人也過得很好？用 <span class="nowrap">{hours.booking}</span>，在一個角色裡，看懂自己是怎麼愛人的。</p>
             <div class="btn-row">
               <a class="btn btn--primary" href="#signup">{mainAction}<Fragment set:html={arrow} /></a>
               <a class="btn btn--secondary" href="#roles">{rolesAction}</a>
@@ -333,7 +333,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
               data-subject="scene"
             />
             <div class="ly-float">
-              <div class="ly-float__row"><span class="ly-live">{hours.total}</span><span>另外預留 {hours.buffer} 分鐘彈性時間</span></div>
+              <div class="ly-float__row"><span class="ly-live">{hours.booking}</span><span>時間抓得寬，不趕</span></div>
               <div class="ly-float__title">最後 {parts.find((p) => p.id === 'self')?.minutes} 分鐘出戲，聊聊你自己</div>
             </div>
           </div>
@@ -463,8 +463,8 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
     <section class="section ground-inverse" id="flow" data-moment="photo-chapters" aria-labelledby="flow-h">
       <div class="wrap mo-ph">
         <div class="mo-ph__head">
-          <h2 id="flow-h">2.5 小時的流程</h2>
-          <p>分成四段，一共 {hours.total}。另外預留 {hours.buffer} 分鐘彈性時間，晚到一點、聊得久一點都不怕。</p>
+          <h2 id="flow-h">{hours.booking}的流程</h2>
+          <p>分成四段。時間抓得寬：晚到一點、某一段聊得久一點、結束後想留下來多聊都不怕。</p>
         </div>
         <ol class="mo-ph__list">
           {
@@ -734,7 +734,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
         <div class="section-head--split">
           <div>
             <h2 id="close-h">一個人報名就好</h2>
-            <p class="t-lead">{hours.total}，台北，一桌 6 人。</p>
+            <p class="t-lead">{hours.booking}，台北，一桌 6 人。</p>
           </div>
           <a class="btn btn--primary" href="#signup">{mainAction}<Fragment set:html={arrow} /></a>
         </div>

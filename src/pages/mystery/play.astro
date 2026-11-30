@@ -457,6 +457,32 @@ const publicRoles = Object.fromEntries(
     return findHeading({ reunion: '重逢的第一句話', love: '十年後的感情近況', send: '送出時刻' }[cue.id] || '結局小劇場');
   }
 
+  // 把那一句捲到「看得到的地方」的正中間：頂端工具列以下、底部提示列以上（不是整個視窗的中間）。
+  // 捲動途中版面可能還在變（剛打開的段落、字型、圖片），捲完再量一次，偏太多就再補一次；
+  // 玩家自己動手捲了，就不再補。
+  let aimTimer = 0;
+  const stopAim = () => clearTimeout(aimTimer);
+  ['wheel', 'touchstart', 'keydown'].forEach((ev) => window.addEventListener(ev, stopAim, { passive: true }));
+  function aimAt(el, where = 'center') {
+    if (!el) return;
+    const offset = () => {
+      const r = el.getBoundingClientRect();
+      // 工具列是 sticky：用它黏在上面時的位置算（還沒捲到時，它在畫面裡的位置比較低）
+      const tb = $('.mx-toolbar');
+      const top = tb ? (parseFloat(getComputedStyle(tb).top) || 0) + tb.offsetHeight : 0;
+      const live = $('[data-live]');
+      const bottom = live && !live.hidden ? Math.min(innerHeight, live.getBoundingClientRect().top) : innerHeight;
+      if (where === 'start' || r.height > bottom - top) return r.top - (top + 12);
+      return r.top + r.height / 2 - (top + bottom) / 2;
+    };
+    stopAim();
+    scrollTo({ top: scrollY + offset(), behavior: 'smooth' });
+    aimTimer = setTimeout(() => {
+      const d = offset();
+      if (Math.abs(d) > 24) scrollTo({ top: scrollY + d, behavior: 'smooth' });
+    }, 900);
+  }
+
   function renderCue() {
     const cue = L.cue;
     document.querySelectorAll('[data-scene] [data-ln]').forEach((p) => p.classList.remove('is-now', 'is-past'));
@@ -481,7 +507,7 @@ const publicRoles = Object.fromEntries(
     const target = cueTarget(cue);
     if (target) {
       if (cue.kind !== 'scene') reveal(target);
-      if ($('[data-cover]').hidden) target.scrollIntoView({ behavior: 'smooth', block: cue.kind === 'scene' ? 'center' : 'start' });
+      if ($('[data-cover]').hidden) aimAt(target, cue.kind === 'scene' ? 'center' : 'start');
     }
     if (cue.who === role) buzz([220, 120, 220]);
     else if (cue.next === role) buzz([90]);
@@ -679,7 +705,11 @@ const publicRoles = Object.fromEntries(
       dismissed = '';
       renderLive();
     } else if (t.hasAttribute('data-live-jump')) {
-      cueTarget(L.cue)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const target = cueTarget(L.cue);
+      if (target) {
+        reveal(target);
+        aimAt(target, L.cue.kind === 'scene' ? 'center' : 'start');
+      }
     } else if (t.hasAttribute('data-guess-send')) {
       sendGuess();
     } else if (t.hasAttribute('data-guess-edit')) {

@@ -47,7 +47,8 @@ def sans(size, weight='regular'):
 def data():
     js = """
     const { sessions } = await import('./src/data/sessions.js');
-    const { mystery } = await import('./src/data/mystery.js');
+    const { mystery, mysteryHours } = await import('./src/data/mystery.js');
+    mystery.hours = mysteryHours();
     const { quizMeta, types, typeOrder } = await import('./src/data/quiz.js');
     console.log(JSON.stringify({ sessions, mystery, quizMeta, types, typeOrder }));
     """
@@ -159,7 +160,7 @@ def mystery_card(m):
     y = 236
     for part in m['tagline'].replace('，', '，\n').split('\n'):
         y = text_block(d, (x, y), part, serif(32), '#d9cbc6', mw, 50)
-    text_block(d, (x, y + 24), '2.5 小時 · 6 人一桌 · 沒有命案', sans(25), '#bfaeb2', mw, 40)
+    text_block(d, (x, y + 24), f"{m['hours']['booking']} · 6 人一桌 · 沒有命案", sans(25), '#bfaeb2', mw, 40)
     brand(im, x, H - 92, color=CREAM, mark='#e48a95')
     save(im, 'mystery.jpg')
 
