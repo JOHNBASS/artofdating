@@ -1,7 +1,6 @@
 // 劇本殺《沒寄出的信》的公開資料：首頁、介紹頁、玩家頁、DM 頁、列印包共用。
 // 這裡的東西任何人都看得到，只放不會劇透的內容。
 // 劇本、線索、真相在 private/沒寄出的信/（不進 git），用 npm run seal 加密成 mystery-sealed.json。
-import { schedule, toMin, toTime } from './sessions.js';
 
 // 咖啡館老闆（由 DM 扮演）的預設值。DM 控制台可以隨時切換梅姐／梅叔，
 // 切換後印出來的名牌 QR code 也會帶著這個設定，玩家手機上的劇本就會跟著換。
@@ -28,14 +27,16 @@ export const mystery = {
   title: '沒寄出的信',
   tagline: '十年前沒說出口的話，今天還來得及嗎？',
   summary: '一場 2.5 小時的情感推理劇本殺。沒有命案，要解開的是人心。',
+  // 場地多留 30 分鐘彈性時間：晚到、某一段演得比較久、結束後想留下來聊的人
+  bufferMinutes: 30,
   premise: [
     '十年前，大學登山社的六個人，畢業那天在學校旁的「山腳咖啡」埋下時光膠囊。',
-    '今天，咖啡館要收了。老闆把大家找回來，喝最後一次下午茶，打開膠囊。',
+    '今天，咖啡館要收了。老闆把大家找回來，再聚最後一次，打開膠囊。',
     '膠囊裡有六封寫給十年後自己的信，還有第七封。信封上沒有名字，只寫著「給妳」。',
   ],
   facts: [
     ['人數', '6 人（3 男 3 女，角色依本人性別，不反串）'],
-    ['時間', '2.5 小時，含下午茶和最後 30 分鐘的討論'],
+    ['時間', '2.5 小時（最後 36 分鐘出戲，聊聊你自己），另外預留 30 分鐘彈性時間'],
     ['類型', '情感＋輕推理，沒有命案'],
     ['適合', '單身，第一次玩劇本殺也可以'],
   ],
@@ -97,7 +98,7 @@ export const mystery = {
     { id: 'icebreak', part: 'in', title: '角色破冰', minutes: 12, desc: '社團點名、點一杯當年的飲料、「你還記得嗎？」、合照還原' },
     { id: 'read1b', part: 'in', title: '讀第一幕（下）', minutes: 6, desc: '老闆說「請繼續回憶」，按「繼續讀」：你的故事、你的秘密，和你跟每個人的關係' },
     { id: 'reunion', part: 'play', title: '重逢，打開膠囊', minutes: 6, desc: '老闆點名，每個人說一句重逢的第一句話；一起解開膠囊的密碼鎖，第七封信被唸出來' },
-    { id: 'round1', part: 'play', title: '第一輪：下午茶與小劇場', minutes: 24, desc: '三段小劇場、「猜，還是問？」、問題卡、私聊' },
+    { id: 'round1', part: 'play', title: '第一輪：熱可可與小劇場', minutes: 24, desc: '三段小劇場、「猜，還是問？」、問題卡、私聊' },
     { id: 'read2', part: 'play', title: '讀第二幕', minutes: 6, desc: '想起畢業那天的事，和手機裡那則沒傳出去的訊息' },
     { id: 'round2', part: 'play', title: '第二輪：小劇場與搜證', minutes: 26, desc: '三段小劇場，十年前那一架重來一次；新的線索、私聊' },
     { id: 'restore', part: 'end', title: '還原', minutes: 8, desc: '不投票，大家一起把十年前的故事拼起來' },
@@ -118,7 +119,8 @@ export const mystery = {
     '關於你自己的**秘密**，你可以不說，也可以說謊；其他事情都要說實話。',
     '劇本裡標著**「被問到才說」**的事，別人用開放式問題問到相關話題時，你要照實說。是非題只要回答「是」或「不是」。',
     '劇本讀到**「停在這裡」**就先停，跟大家一起做完，等老闆說「請繼續回憶」，再按「我做完了，繼續讀」往下。',
-    '每一輪可以找一個人私聊一次，3 分鐘。',
+    '每一輪可以找一個人私聊一次，3 分鐘。可以直接去找他，也可以在手機上按「約私聊」。',
+    '劇本會跟著 DM 同步：演小劇場時，畫面會標出現在演到哪一句；快輪到你的時候，手機底部會提醒你。',
     '**小劇場**都由這六個角色自己演，每一段每個人都有台詞；你的台詞在劇本裡是**粗體、有底色**的。照唸就好，不用演得很厲害，想加自己的話也可以。',
     '標著**【某某的內心】**的台詞，是你幫那個角色說出他心裡的話。被說中的人可以回一句「不是」。',
     '告白、道歉這類台詞，可以看著信、看著空椅子說，不一定要看著對方。角色之間的感情，都只在劇情裡。',
@@ -141,7 +143,7 @@ export const mystery = {
     { title: '膠囊密碼鎖', desc: '鎖是當年社長設的，密碼藏在你們的回憶裡，要一起才解得開。' },
     { title: '小劇場', desc: '六段戀愛情境，從十年前的真心話大冒險，到十年後的感情近況。每一段每個人都有台詞。' },
     { title: '內心的聲音', desc: '一個人說「沒事」的時候，站在他身後的人，替他唸出心裡真正的話。' },
-    { title: '猜，還是問？', desc: '先猜猜看他最怕什麼，再只准問一個問題。看看猜的準，還是問的準。' },
+    { title: '猜，還是問？', desc: '先在手機上偷偷寫下你猜他最怕什麼，大家一起公開；再只准問他一個問題。看看猜的準，還是問的準。' },
     { title: '重來一次', desc: '一句說壞的話，大家幫忙換一種說法，再演一次。' },
     { title: '對空椅子說', desc: '每個人的手機裡，都有一則沒傳出去的訊息。要不要送出，由你決定。' },
     { title: '你選的結局', desc: '說出口，還是讓它留在十年前？結局由你選、由你演。' },
@@ -168,9 +170,9 @@ export const mystery = {
     '報名後，我們會把同一場的玩家加進同一個 LINE 群組，行前通知都在這裡。',
     '也請先填一份 2 分鐘的角色問卷，看看你演誰最自在，主辦人分角色時會參考。',
     '活動前兩天，山腳咖啡的老闆會在群組裡傳訊息給大家，告訴你今天要演誰。',
-    '手機充飽電，劇本用手機看。不用事先準備，也不用背台詞。',
+    '手機充飽電、能上網，劇本用手機看。不用事先準備，也不用背台詞。',
     '服裝不強制。想多一點氣氛，可以穿格子襯衫、大學時的舊衣服，或任何你覺得「十年前的自己」會穿的。',
-    '提早 10 分鐘到。下午茶和一杯熱可可都包含在活動裡；不喝甜的，可以自己帶飲料。',
+    '提早 10 分鐘到。點心和一杯熱可可都包含在活動裡；不喝甜的，可以自己帶飲料。',
     '當天會拍兩張合照，只傳到這一場的 LINE 群組，不會公開。不想入鏡，說一聲就好。',
   ],
   // 討論：出戲後兩兩對談（DM 稿會照這三題帶）
@@ -213,17 +215,18 @@ export const mystery = {
   },
 };
 
-// 每一段的開始、結束時間，從課程的上課時間（sessions.js 的 schedule.start）往下算
+// 每一段從開場算起的時間（例如 0:34–0:58）。劇本殺不一定在哪個時段辦，所以不寫幾點幾分
+export const fromStart = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
 export function mysteryTimeline() {
-  let t = toMin(schedule.start);
+  let t = 0;
   return mystery.phases.map((p) => {
-    const time = toTime(t);
+    const time = fromStart(t);
     t += p.minutes;
-    return { ...p, time, end: toTime(t) };
+    return { ...p, time, end: fromStart(t) };
   });
 }
 
-// 首頁用：四大段各幾分鐘、從幾點到幾點
+// 首頁用：四大段各幾分鐘、從開場後第幾分鐘到第幾分鐘
 export function mysteryParts() {
   const tl = mysteryTimeline();
   return mystery.parts.map((part) => {
@@ -235,7 +238,9 @@ export function mysteryParts() {
 // 角色封面圖（public/assets/img/mystery/cover-<角色>-<寬>.jpg，AI 生成的虛構人物，不劇透）
 export const coverSrc = (base, id, w) => `${base}assets/img/mystery/cover-${id}-${w}.jpg`;
 
+// 總長：活動幾分鐘（2.5 小時）、另外預留幾分鐘彈性時間
 export const mysteryHours = () => {
-  const tl = mysteryTimeline();
-  return { start: tl[0].time, end: tl.at(-1).end };
+  const minutes = mystery.phases.reduce((s, p) => s + p.minutes, 0);
+  const h = (m) => `${m / 60} 小時`;
+  return { minutes, total: h(minutes), buffer: mystery.bufferMinutes, booking: h(minutes + mystery.bufferMinutes) };
 };

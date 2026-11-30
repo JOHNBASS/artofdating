@@ -8,6 +8,7 @@
 //   dm.mjs               老闆（梅姐）台詞、線索卡、信、沒傳出去的訊息、選擇與結局、真相、行前準備、每一段的 BGM
 //   passwords.json       DM 密碼、角色代碼、第二三幕密碼
 import { readFile, writeFile, access } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { seal, actKey, ITERATIONS } from '../src/scripts/mystery/crypto.js';
@@ -85,6 +86,9 @@ check(passwords.acts?.['2'] && passwords.acts?.['3'], 'passwords.json 要有第�
 const codes = Object.values(passwords.roles || {});
 check(new Set(codes).size === codes.length, '每個角色的代碼要不一樣');
 
+// 即時連線的房間碼：由 DM 密碼算出來（密碼不變，房間就不變），加密在每個角色的第一幕和 DM 資料裡
+const room = createHash('sha256').update(`aod-room:${passwords.dm}`).digest('hex').slice(0, 32);
+
 const clueById = Object.fromEntries(dm.clues.map((c) => [c.id, c]));
 const clueHtml = (c) =>
   `<div class="clue"><p class="clue-id">${esc(c.id)}</p><h4>${inline(c.title)}</h4>${md(c.text)}</div>`;
@@ -116,17 +120,18 @@ const roleNameById = Object.fromEntries(mystery.roles.map((r) => [r.id, r.name])
 const sceneHtml = (sid, me = null) => {
   const sc = dm.sceneScripts?.[sid];
   if (!sc) return '';
+  // data-ln、data-who：小劇場同步（「輪到你了」）時，手機用來找到現在演到哪一句
   const lines = sc.lines
-    .map(([who, text]) => {
-      if (!who) return `<p class="stage${text.startsWith('【') ? ' part' : ''}">${inline(text)}</p>`;
+    .map(([who, text], i) => {
+      if (!who) return `<p class="stage${text.startsWith('【') ? ' part' : ''}" data-ln="${i}" data-who="">${inline(text)}</p>`;
       const mine = who === me;
       // 【某某的內心】：替那個角色說出心裡的話
       const os = text.startsWith('【');
       const name = esc(roleNameById[who] || who) + (mine ? '（你）' : '');
-      return `<p class="line${mine ? ' is-mine' : ''}${os ? ' is-os' : ''}"><span class="who">${name}</span>${mine ? `<strong>${inline(text)}</strong>` : `<span>${inline(text)}</span>`}</p>`;
+      return `<p class="line${mine ? ' is-mine' : ''}${os ? ' is-os' : ''}" data-ln="${i}" data-who="${esc(who)}"><span class="who">${name}</span>${mine ? `<strong>${inline(text)}</strong>` : `<span>${inline(text)}</span>`}</p>`;
     })
     .join('');
-  return `<div class="scene"><p class="scene-when">${inline(sc.when)}</p><p class="scene-setup">${inline(sc.setup)}</p><div class="scene-lines">${lines}</div>${sc.end ? `<p class="scene-end">${inline(sc.end)}</p>` : ''}</div>`;
+  return `<div class="scene" data-scene="${esc(sid)}"><p class="scene-when">${inline(sc.when)}</p><p class="scene-setup">${inline(sc.setup)}</p><div class="scene-lines">${lines}</div>${sc.end ? `<p class="scene-end">${inline(sc.end)}</p>` : ''}</div>`;
 };
 for (const [sid, sc] of Object.entries(dm.sceneScripts || {})) {
   const speakers = new Set(sc.lines.map(([w]) => w).filter(Boolean));
@@ -191,6 +196,12 @@ for (const id of roleIds) {
 for (const p of mystery.phases) check(dm.phases[p.id], `dm.mjs 的 phases 少了「${p.title}」（${p.id}）`);
 for (const id of roleIds) for (const g of dm.choices[id] || []) for (const o of g.options) check(o.perform, `${id} 的選項 ${o.id} 少了 perform（結局台詞）`);
 check(dm.endingOrder.length === roleIds.length && roleIds.every((id) => dm.endingOrder.includes(id)), 'endingOrder 要剛好列出六個角色');
+check(dm.reunionOrder?.length === roleIds.length && roleIds.every((id) => dm.reunionOrder.includes(id)), 'reunionOrder 要剛好列出六個角色');
+// 小劇場同步會用標題找到「重逢的第一句話」和「結局小劇場」
+for (const id of roleIds) {
+  check(scripts[id][1]?.includes('<h3>重逢的第一句話</h3>'), `${id}.md 第一幕要有「### 重逢的第一句話」`);
+  check(scripts[id][3]?.includes('<h3>結局小劇場</h3>'), `${id}.md 第三幕要有「### 結局小劇場」`);
+}
 check(dm.truths?.length && dm.epilogues?.length, 'dm.mjs 要有 truths（還原清單）和 epilogues（最後一句話）');
 
 // BGM：每一段都要有音樂，曲目 key 要存在，網址要是 YouTube 影片
@@ -228,6 +239,15 @@ const dmData = {
     ]),
   ),
   endingOrder: dm.endingOrder,
+  reunionOrder: dm.reunionOrder,
+  room,
+  // 小劇場同步用：每一段的台詞（誰說、說什麼）
+  sceneLines: Object.fromEntries(
+    Object.entries(dm.sceneScripts || {}).map(([sid, sc]) => [
+      sid,
+      { no: inline(sc.no), title: inline(sc.title), round: inline(sc.round), lines: sc.lines.map(([who, text]) => ({ who, text: inline(text) })) },
+    ]),
+  ),
   scenes: dm.scenes.map((x) => ({ id: x.id || null, no: inline(x.no), title: inline(x.title), round: inline(x.round), cast: inline(x.cast), how: inline(x.how) })),
   sceneHtml: Object.fromEntries(Object.keys(dm.sceneScripts || {}).map((sid) => [sid, sceneHtml(sid)])),
   truths: dm.truths.map((t) => ({ id: t.id, text: inline(t.text), hint: inline(t.hint) })),
@@ -257,7 +277,9 @@ const sealed = { v: 1, iterations: ITERATIONS, sealedAt: new Date().toISOString(
 for (const id of roleIds) {
   sealed.roles[id] = {};
   for (const n of [1, 2, 3]) {
-    sealed.roles[id][n] = await seal({ role: id, act: n, html: scripts[id][n] }, actKey(passwords.roles[id], n, passwords.acts[n]));
+    const body = { role: id, act: n, html: scripts[id][n] };
+    if (n === 1) body.room = room; // 第一幕解開就連得上
+    sealed.roles[id][n] = await seal(body, actKey(passwords.roles[id], n, passwords.acts[n]));
   }
 }
 const dmSealed = JSON.parse(toHostTokens(JSON.stringify(dmData)));

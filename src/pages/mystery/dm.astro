@@ -51,6 +51,11 @@ const pub = {
           <button type="button" data-act="plus" aria-label="加一分鐘">+1</button>
           <button type="button" data-act="next">下一段 →</button>
         </div>
+        <div class="dm-cue" data-cue-bar hidden>
+          <span class="dm-cue-text" data-cue-text></span>
+          <button type="button" data-cue-step="-1" aria-label="上一句">←</button>
+          <button type="button" class="btn-primary" data-cue-step="1">下一句 →</button>
+        </div>
       </div>
 
       <nav class="dm-tabs" aria-label="控制台分頁">
@@ -60,6 +65,7 @@ const pub = {
         <button type="button" data-tab="truth">真相</button>
         <button type="button" data-tab="scripts">角色劇本</button>
         <button type="button" data-tab="keys">密碼與列印</button>
+        <button type="button" data-tab="live">連線<span class="dm-live-count" data-live-count></span></button>
         <div class="dm-host" role="group" aria-label="DM 演的老闆">
           <span>老闆</span>
           <button type="button" data-host="female">梅姐</button>
@@ -81,6 +87,7 @@ const pub = {
       <div class="dm-panel" data-panel="truth" hidden></div>
       <div class="dm-panel" data-panel="scripts" hidden></div>
       <div class="dm-panel" data-panel="keys" hidden></div>
+      <div class="dm-panel" data-panel="live" hidden></div>
     </div>
   </section>
 
@@ -625,6 +632,138 @@ const pub = {
       gap: 6px;
     }
   }
+  /* ---------- 連線分頁 ---------- */
+  .dm-cue {
+    display: flex;
+    flex-basis: 100%;
+    align-items: center;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--line);
+  }
+  .dm-cue[hidden] {
+    display: none;
+  }
+  .dm-cue-text {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dm-cue button {
+    min-height: 44px;
+    padding: 0.3em 0.9em;
+  }
+  .dm-live-count {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+    font-size: 0.85em;
+  }
+  .dm-live {
+    display: grid;
+    gap: 14px;
+  }
+  .dm-live .mx-card h2 {
+    margin-top: 0;
+  }
+  .dm-live .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .dm-online {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8em, 1fr));
+    gap: 6px;
+    list-style: none;
+    margin: 0.4em 0 0.8em;
+    padding: 0;
+  }
+  .dm-online li {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--ink-soft);
+  }
+  .dm-online li.is-on {
+    border-color: var(--table);
+    background: var(--table-soft);
+    color: var(--ink);
+  }
+  .dm-online .state {
+    font-size: 0.85rem;
+  }
+  .dm-cue-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr));
+    gap: 6px;
+    margin: 0.6em 0 0.8em;
+  }
+  .dm-cue-list button {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 56px;
+    padding: 0.4em 0.8em;
+    border-radius: 12px;
+    text-align: left;
+  }
+  .dm-cue-list button small {
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+  }
+  .dm-cue-list button .no {
+    font-size: 0.8rem;
+    color: var(--accent);
+  }
+  .dm-cue-list button[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .dm-cue-now {
+    padding: 12px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: var(--surface);
+  }
+  .dm-cue-head {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 0 0 6px;
+  }
+  .dm-cue-head span {
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-soft);
+  }
+  .dm-cue-line {
+    display: grid;
+    grid-template-columns: 3.6em 4.6em 1fr;
+    gap: 6px;
+    margin: 0.3em 0;
+    line-height: 1.7;
+  }
+  .dm-cue-line .k {
+    font-size: 0.8rem;
+    color: var(--ink-soft);
+  }
+  .dm-cue-line + .dm-cue-line {
+    opacity: 0.6;
+  }
+  @media (max-width: 520px) {
+    .dm-cue-line {
+      grid-template-columns: 3.6em 1fr;
+    }
+    .dm-cue-line > span:last-child {
+      grid-column: 1 / -1;
+    }
+  }
 </style>
 
 <script>
@@ -632,6 +771,8 @@ const pub = {
   import { fmt, chime, keepAwake } from '../../scripts/timer-utils.js';
   import { fillHost } from '../../scripts/mystery/host.js';
   import QRCode from 'qrcode';
+  import { liveDb } from '../../data/live.js';
+  import { connectLive, TS, isOnline, chatAsks } from '../../scripts/mystery/live.js';
 
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -671,7 +812,7 @@ const pub = {
   const fresh = () => ({ phase: 0, remaining: pub.phases[0].minutes * 60, running: false, endAt: 0, checks: {}, truths: {}, tab: 'flow', role: pub.roles[0].id, host: pub.hostGender });
   // 讀上次存的狀態。劇本改版後（角色改名、流程段數改變），舊的狀態可能指到不存在的角色或段落，
   // 那樣整個控制台會畫不出來（一片空白），所以對不上的就換回預設值
-  const TABS = ['flow', 'clues', 'endings', 'truth', 'scripts', 'keys'];
+  const TABS = ['flow', 'clues', 'endings', 'truth', 'scripts', 'keys', 'live'];
   let S = (() => {
     let s;
     try {
@@ -719,6 +860,7 @@ const pub = {
     showTab(S.tab);
     tick();
     if (!ticking) ticking = setInterval(tick, 500);
+    startLive();
     return true;
   }
 
@@ -843,7 +985,7 @@ const pub = {
       <ol class="dm-order">${order}</ol>
       <h2>最後，${esc(host().name)}的一句話</h2>
       <div class="dm-endings" data-epilogue></div>
-      <div class="dm-footer"><button type="button" data-reset>重新開始一場（清除打勾和計時）</button></div>`;
+      <div class="dm-footer"><button type="button" data-reset>重新開始一場（清除打勾、計時和連線資料）</button></div>`;
     renderEpilogue();
   }
 
@@ -913,6 +1055,169 @@ const pub = {
     });
   }
 
+  // ---------- 連線：小劇場同步、猜，還是問？、約私聊 ----------
+  let live = null;
+  let L = {};
+  let liveStatus = 'off';
+  const plain = (h) => {
+    const d = document.createElement('div');
+    d.innerHTML = h;
+    return d.textContent;
+  };
+  const ROUNDS = { round1: '第一輪', round2: '第二輪' };
+
+  function startLive() {
+    if (live || !liveDb || !D.room || !('EventSource' in window)) return;
+    live = connectLive({
+      db: liveDb,
+      room: D.room,
+      onData: (d) => {
+        L = d || {};
+        renderLiveParts();
+      },
+      onStatus: (st) => {
+        liveStatus = st;
+        renderLiveParts();
+      },
+    });
+    live.set('phase', pub.phases[S.phase].id);
+    setInterval(renderLiveParts, 15_000); // 「在線上」會隨時間過期，定時重畫
+  }
+
+  // 小劇場的台詞清單；重逢和結局是「輪到誰」的順序
+  function cueSource(kind, id) {
+    if (kind === 'scene') {
+      const sc = D.sceneLines[id];
+      return { title: plain(`${sc.no}${sc.title}`), items: sc.lines };
+    }
+    const order = id === 'reunion' ? D.reunionOrder : D.endingOrder;
+    return { title: id === 'reunion' ? '重逢的第一句話' : '結局小劇場', items: order.map((who) => ({ who, text: '' })) };
+  }
+
+  function cueTo(kind, id, line) {
+    if (!live) return;
+    const src = cueSource(kind, id);
+    const i = Math.max(0, Math.min(src.items.length - 1, line));
+    // 下一個「有台詞的人」：輪到他之前，他的手機先提醒「下一句是你」
+    const nextWho = src.items.slice(i + 1).find((x) => x.who)?.who || '';
+    const cue = { kind, id, line: i, total: src.items.length, title: src.title, who: src.items[i].who || '', next: nextWho, at: TS };
+    L = { ...L, cue: { ...cue, at: Date.now() } };
+    renderLiveParts();
+    live.set('cue', cue);
+  }
+
+  function cueStep(d) {
+    const c = L.cue;
+    if (c) cueTo(c.kind, c.id, c.line + d);
+  }
+
+  function renderLive() {
+    const panel = $('[data-panel="live"]');
+    if (!liveDb) {
+      panel.innerHTML = '<p class="muted">連線功能沒有打開（src/data/live.js 的網址是空的）。遊戲照常進行。</p>';
+      return;
+    }
+    const sceneBtns = Object.entries(D.sceneLines)
+      .map(([sid, sc]) => `<button type="button" data-cue-start="scene:${sid}"><span class="no">${sc.no}</span>${sc.title}<small>${sc.round}</small></button>`)
+      .join('');
+    panel.innerHTML = `
+      <div class="dm-live">
+        <section class="mx-card">
+          <h2>手機連線</h2>
+          <p data-live-status></p>
+          <ul class="dm-online" data-online></ul>
+          <p class="muted small">玩家打開劇本，手機就會自動連上，不用另外輸入什麼。有人一直沒連上，請他重新整理劇本頁。沒有網路的手機，劇本照樣能讀，只是不會收到提醒。</p>
+        </section>
+        <section class="mx-card">
+          <h2>小劇場同步：輪到你了</h2>
+          <p class="muted small">按一段開始。每支手機會標出現在演到哪一句；輪到誰之前，他的手機先提醒「下一句是你」，輪到時再閃一下（Android 會震動，iPhone 不會震，只有畫面閃）。用「下一句」往下，或按鍵盤 →、簡報筆的下一頁。那一段還在「停在這裡」後面，手機會自動打開。</p>
+          <div class="dm-cue-list">
+            <button type="button" data-cue-start="turns:reunion"><span class="no">重逢</span>重逢的第一句話<small>依序叫名字</small></button>
+            ${sceneBtns}
+            <button type="button" data-cue-start="turns:ending"><span class="no">結局</span>結局小劇場<small>依序演</small></button>
+          </div>
+          <div data-cue-now></div>
+        </section>
+        <section class="mx-card">
+          <h2>猜，還是問？</h2>
+          <p class="muted small">點一個人（建議阿木或飛飛）。其他人在手機上偷偷寫下「他最怕的是什麼」；你按「公開」，大家的手機同時看到每個人猜了什麼。接著大家只能問他一個問題，他照劇本說出答案。</p>
+          <div data-guess></div>
+        </section>
+        <section class="mx-card">
+          <h2>約私聊</h2>
+          <p class="muted small">第一輪、第二輪，玩家可以在手機上約一個人私聊 3 分鐘（「猜，還是問？」進行時先暫停）。這裡看得到誰約了誰；還沒約人、也沒被約的人，可以過去幫他牽線。</p>
+          <div data-chats></div>
+        </section>
+        <div class="dm-footer"><button type="button" data-live-clear>清空這一場的連線資料</button></div>
+      </div>`;
+    renderLiveParts();
+  }
+
+  function renderLiveParts() {
+    // 上方計時列的「下一句」
+    const c = L.cue;
+    const bar = $('[data-cue-bar]');
+    if (bar) {
+      bar.hidden = !c;
+      if (c) $('[data-cue-text]').textContent = `${c.title} ${c.line + 1}/${c.total}・${roleName[c.who] || '動作'}`;
+    }
+    const online = pub.roles.filter((r) => isOnline(L.online?.[r.id]));
+    const count = $('[data-live-count]');
+    if (count) count.textContent = live ? ` ${online.length}/6` : '';
+    if (!$('[data-panel="live"] .dm-live')) return;
+
+    $('[data-live-status]').textContent =
+      { on: '已連上資料庫。', retry: '連線中斷，正在重新連線⋯', denied: '資料庫拒絕連線（規則或房間碼不對）。', off: '還沒連上。' }[liveStatus] || '';
+    $('[data-online]').innerHTML = pub.roles
+      .map((r) => `<li class="${isOnline(L.online?.[r.id]) ? 'is-on' : ''}"><span>${esc(r.name)}</span><span class="state">${isOnline(L.online?.[r.id]) ? '已連上' : '—'}</span></li>`)
+      .join('');
+
+    // 小劇場同步
+    $$('[data-cue-start]').forEach((b) => b.setAttribute('aria-pressed', String(!!c && b.dataset.cueStart === `${c.kind}:${c.id}`)));
+    if (c) {
+      const src = cueSource(c.kind, c.id);
+      const row = (x, label) =>
+        x ? `<p class="dm-cue-line"><span class="k">${label}</span><strong>${x.who ? esc(roleName[x.who]) : '（動作）'}</strong>${x.text ? `<span>${x.text}</span>` : ''}</p>` : '';
+      $('[data-cue-now]').innerHTML = `<div class="dm-cue-now">
+        <p class="dm-cue-head"><strong>${esc(c.title)}</strong><span>${c.line + 1} / ${c.total}</span></p>
+        ${row(src.items[c.line], '現在')}${row(src.items[c.line + 1], '下一句')}
+        ${c.line + 1 >= c.total ? '<p class="muted small">這一段演完了。按「結束同步」，手機上的標記就會收起來。</p>' : ''}
+        <div class="row"><button type="button" data-cue-step="-1">← 上一句</button><button type="button" class="btn-primary" data-cue-step="1"${c.line + 1 >= c.total ? ' disabled' : ''}>下一句 →</button><button type="button" data-cue-stop>結束同步</button></div>
+      </div>`;
+    } else $('[data-cue-now]').innerHTML = '<p class="muted small">現在沒有在同步。</p>';
+
+    // 猜，還是問？
+    const g = L.guess;
+    const guesses = L.guesses || {};
+    if (!g) {
+      $('[data-guess]').innerHTML = `<div class="dm-roles">${pub.roles.map((r) => `<button type="button" data-guess-start="${r.id}">點${esc(r.name)}</button>`).join('')}</div>`;
+    } else {
+      const others = pub.roles.filter((r) => r.id !== g.target);
+      const done = others.filter((r) => guesses[r.id]);
+      $('[data-guess]').innerHTML = `<p><strong>${esc(roleName[g.target])}</strong>：${g.stage === 'shown' ? '大家的猜測已經公開' : `已經有 ${done.length}/${others.length} 個人寫好`}</p>
+        <ul class="dm-facts">${others.map((r) => `<li><span class="topic">${esc(r.name)}</span>${guesses[r.id] ? esc(guesses[r.id].text) : '<span class="muted">還沒寫</span>'}</li>`).join('')}</ul>
+        <div class="row">${g.stage === 'open' ? '<button type="button" class="btn-primary" data-guess-show>公開大家的猜測</button>' : ''}<button type="button" data-guess-end>${g.stage === 'open' ? '取消' : '結束（手機上收起來）'}</button></div>`;
+    }
+
+    // 約私聊
+    const cur = pub.phases[S.phase].id;
+    const chats = Object.values(L.chats || {}).sort((a, b) => (a.at || 0) - (b.at || 0));
+    const stateText = { ask: '等回覆', yes: '好，走吧', later: '等一下' };
+    $('[data-chats]').innerHTML =
+      (ROUNDS[cur] ? '' : '<p class="muted small">現在不是第一輪或第二輪，玩家手機上不會出現「約私聊」。</p>') +
+      Object.entries(ROUNDS)
+        .map(([rid, label]) => {
+          const list = chats.filter((x) => x.round === rid);
+          const involved = new Set(list.filter((x) => x.state !== 'later').flatMap((x) => [x.from, x.to]));
+          const alone = pub.roles.filter((r) => !involved.has(r.id)).map((r) => r.name);
+          if (!list.length && rid !== cur) return '';
+          return `<h3 class="dm-sub">${label}</h3>
+            ${list.length ? `<ul class="dm-facts">${list.map((x) => `<li><span class="topic">${esc(roleName[x.from])} → ${esc(roleName[x.to])}：${stateText[x.state] || ''}</span>${x.msg !== undefined && chatAsks[x.msg] ? `「${esc(chatAsks[x.msg])}」` : ''}</li>`).join('')}</ul>` : '<p class="muted small">還沒有人約。</p>'}
+            ${alone.length && rid === cur ? `<p class="small">還沒約人、也還沒被約：<strong>${alone.map(esc).join('、')}</strong></p>` : ''}`;
+        })
+        .join('');
+  }
+
   function renderAll() {
     renderFlow();
     renderClues();
@@ -920,6 +1225,7 @@ const pub = {
     renderTruth();
     renderScripts();
     renderKeys();
+    renderLive();
   }
 
   function showTab(tab) {
@@ -942,6 +1248,8 @@ const pub = {
     saveState();
     renderFlow();
     tick();
+    live?.set('phase', pub.phases[S.phase].id);
+    renderLiveParts();
   }
 
   function toggle() {
@@ -972,7 +1280,7 @@ const pub = {
     const now = new Date();
     $('[data-clock]').textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     const p = pub.phases[S.phase];
-    $('[data-cur-time]').textContent = `${p.time}–${p.end}`;
+    $('[data-cur-time]').textContent = `開場後 ${p.time}–${p.end}`;
     $('[data-cur-title]').textContent = `${S.phase + 1}/${pub.phases.length} ${p.title}`;
     const r = remainingNow();
     $('[data-timer]').textContent = fmt(Math.ceil(r));
@@ -1014,6 +1322,8 @@ const pub = {
         const keep = { tab: S.tab, role: S.role, host: S.host };
         S = { ...fresh(), ...keep };
         saveState();
+        // 連線資料（猜測、私聊、同步到哪一句）也清掉
+        live?.remove('').then(() => live?.set('phase', pub.phases[0].id));
         renderAll();
         showTab(S.tab);
         tick();
@@ -1022,7 +1332,44 @@ const pub = {
         t.textContent = '確定要清除嗎？再按一次';
         setTimeout(() => {
           delete t.dataset.armed;
-          t.textContent = '重新開始一場（清除打勾和計時）';
+          t.textContent = '重新開始一場（清除打勾、計時和連線資料）';
+        }, 3000);
+      }
+    } else if (t.dataset.cueStart) {
+      const [kind, id] = t.dataset.cueStart.split(':');
+      cueTo(kind, id, 0);
+    } else if (t.dataset.cueStep) {
+      cueStep(Number(t.dataset.cueStep));
+    } else if (t.hasAttribute('data-cue-stop')) {
+      L = { ...L, cue: null };
+      renderLiveParts();
+      live?.remove('cue');
+    } else if (t.dataset.guessStart) {
+      (async () => {
+        await live?.remove('guesses');
+        await live?.set('guess', { target: t.dataset.guessStart, stage: 'open', at: TS });
+      })();
+    } else if (t.hasAttribute('data-guess-show')) {
+      live?.update('guess', { stage: 'shown' });
+    } else if (t.hasAttribute('data-guess-end')) {
+      (async () => {
+        await live?.remove('guess');
+        await live?.remove('guesses');
+      })();
+    } else if (t.hasAttribute('data-live-clear')) {
+      if (t.dataset.armed) {
+        (async () => {
+          await live?.remove('');
+          live?.set('phase', pub.phases[S.phase].id);
+        })();
+        t.textContent = '已清空';
+        delete t.dataset.armed;
+      } else {
+        t.dataset.armed = '1';
+        t.textContent = '確定要清空嗎？再按一次';
+        setTimeout(() => {
+          delete t.dataset.armed;
+          t.textContent = '清空這一場的連線資料';
         }, 3000);
       }
     } else if (t.hasAttribute('data-copy-playlist')) {
@@ -1043,6 +1390,16 @@ const pub = {
       saveState();
       renderEpilogue();
     }
+  });
+
+  // 小劇場同步時：鍵盤 → ←、簡報筆的上一頁／下一頁，都可以換句
+  document.addEventListener('keydown', (e) => {
+    if (!L.cue || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') cueStep(1);
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') cueStep(-1);
+    else return;
+    e.preventDefault();
   });
 
   if (!cryptoReady()) {

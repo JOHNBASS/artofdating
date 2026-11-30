@@ -75,7 +75,7 @@ const faqs = [
   { q: '會不會要說很私人的事？', a: `不用。${promise('真實的事，自己決定說不說')}` },
   { q: '怎麼知道自己要演誰？', a: `${before('角色問卷')}${before('要演誰')}`, link: { href: url('mystery/match/'), label: '填角色問卷' } },
   { q: '要準備什麼？', a: before('手機') },
-  { q: '費用多少？', a: `以報名頁為準。${before('下午茶').split('。').filter((t) => t.includes('下午茶')).at(-1) || '下午茶包含在活動裡'}。` },
+  { q: '費用多少？', a: `以報名頁為準。${before('點心').split('。').filter((t) => t.includes('點心')).at(-1) || '點心和一杯熱可可都包含在活動裡'}。` },
 ];
 
 // 給 Google 看的活動資料（schema.org Event）
@@ -109,7 +109,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
 
 <Landing
   title={`關係練習室：給單身的情感劇本殺${title}`}
-  description={`台北，一桌 6 人，${hours.start} 到 ${hours.end}，沒有命案。給單身的情感劇本殺：在角色裡練習怎麼建立關係、怎麼走得長。${motto}`}
+  description={`台北，一桌 6 人，${hours.total}，沒有命案。給單身的情感劇本殺：在角色裡練習怎麼建立關係、怎麼走得長。${motto}`}
   moments={['photo-chapters', 'picture-develops']}
   ogImage="og/mystery.jpg"
   buttons="block"
@@ -333,7 +333,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
               data-subject="scene"
             />
             <div class="ly-float">
-              <div class="ly-float__row"><span class="ly-live">含下午茶</span><span>{hours.start}–{hours.end}</span></div>
+              <div class="ly-float__row"><span class="ly-live">{hours.total}</span><span>另外預留 {hours.buffer} 分鐘彈性時間</span></div>
               <div class="ly-float__title">最後 {parts.find((p) => p.id === 'self')?.minutes} 分鐘出戲，聊聊你自己</div>
             </div>
           </div>
@@ -390,7 +390,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
         <div class="grid">
           <div class="span-5 stack-6">
             <div class="section-head">
-              <h2 id="story-h">山腳咖啡的最後一個下午</h2>
+              <h2 id="story-h">山腳咖啡的最後一天</h2>
               <p>{mystery.tagline}</p>
             </div>
             <div class="premise">{mystery.premise.map((p) => <p>{p}</p>)}</div>
@@ -464,7 +464,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
       <div class="wrap mo-ph">
         <div class="mo-ph__head">
           <h2 id="flow-h">2.5 小時的流程</h2>
-          <p>{hours.start} 開始，{hours.end} 結束，分成四段。</p>
+          <p>分成四段，一共 {hours.total}。另外預留 {hours.buffer} 分鐘彈性時間，晚到一點、聊得久一點都不怕。</p>
         </div>
         <ol class="mo-ph__list">
           {
@@ -486,7 +486,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
                     />
                   </figure>
                   <p class="when">
-                    {p.time}–{p.end}・{p.minutes} 分鐘
+                    {p.minutes} 分鐘
                   </p>
                   <h3>{p.title}</h3>
                   <p>{p.desc}</p>
@@ -734,7 +734,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
         <div class="section-head--split">
           <div>
             <h2 id="close-h">一個人報名就好</h2>
-            <p class="t-lead">{hours.start}–{hours.end}，台北，含下午茶。</p>
+            <p class="t-lead">{hours.total}，台北，一桌 6 人。</p>
           </div>
           <a class="btn btn--primary" href="#signup">{mainAction}<Fragment set:html={arrow} /></a>
         </div>

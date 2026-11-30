@@ -1,0 +1,56 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$room": {
+        ".read": "$room.matches(/^[a-f0-9]{32}$/)",
+        ".write": "$room.matches(/^[a-f0-9]{32}$/)",
+        "phase": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "cue": {
+          ".validate": "newData.hasChildren(['kind', 'id', 'line', 'title'])",
+          "kind": { ".validate": "newData.val() === 'scene' || newData.val() === 'turns'" },
+          "id": { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "line": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 200" },
+          "total": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 200" },
+          "title": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "who": { ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^(ashan|xiaoqing|aliang|amu|anan|feifei)$/))" },
+          "next": { ".validate": "newData.isString() && (newData.val() === '' || newData.val().matches(/^(ashan|xiaoqing|aliang|amu|anan|feifei)$/))" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "guess": {
+          ".validate": "newData.hasChildren(['target', 'stage'])",
+          "target": { ".validate": "newData.isString() && newData.val().matches(/^(ashan|xiaoqing|aliang|amu|anan|feifei)$/)" },
+          "stage": { ".validate": "newData.val() === 'open' || newData.val() === 'shown'" },
+          "at": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        },
+        "guesses": {
+          "$role": {
+            ".validate": "$role.matches(/^(ashan|xiaoqing|aliang|amu|anan|feifei)$/) && newData.hasChildren(['text'])",
+            "text": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "chats": {
+          "$id": {
+            ".validate": "$id.length <= 32 && newData.hasChildren(['from', 'to', 'state'])",
+            "from": { ".validate": "newData.isString() && newData.val().matches(/^(ashan|xiaoqing|aliang|amu|anan|feifei)$/)" },
+            "to": { ".validate": "newData.isString() && newData.val().matches(/^(ashan|xiaoqing|aliang|amu|anan|feifei)$/)" },
+            "msg": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 10" },
+            "round": { ".validate": "newData.isString() && newData.val().length <= 20" },
+            "state": { ".validate": "newData.val() === 'ask' || newData.val() === 'yes' || newData.val() === 'later'" },
+            "at": { ".validate": "newData.isNumber()" },
+            "$other": { ".validate": false }
+          }
+        },
+        "online": {
+          "$role": { ".validate": "$role.matches(/^(ashan|xiaoqing|aliang|amu|anan|feifei)$/) && newData.isNumber()" }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

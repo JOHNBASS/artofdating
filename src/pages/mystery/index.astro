@@ -26,7 +26,6 @@ const hours = mysteryHours();
           </li>
         ))
       }
-      <li><span>時段</span>{hours.start}–{hours.end}</li>
     </ul>
     <div class="mx-actions">
       <a class="btn btn-primary" href={url('#signup')}>看近期場次</a>
@@ -80,20 +79,21 @@ const hours = mysteryHours();
   </section>
 
   <section class="wrap mx-section">
-    <h2>2.5 小時的流程</h2>
+    <h2>{hours.total}的流程</h2>
+    <p class="muted">分成四段。場地另外預留 {hours.buffer} 分鐘彈性時間，晚到一點、聊得久一點都不怕。</p>
     {
       parts.map((part) => (
         <div class="part">
           <h3>
             {part.title}
             <span class="muted small">
-              {part.time}–{part.end}・{part.minutes} 分鐘
+              {part.minutes} 分鐘
             </span>
           </h3>
           <ol class="mx-flow">
             {part.phases.map((p) => (
               <li>
-                <span class="t">{p.time}</span>
+                <span class="t">{String(mystery.phases.findIndex((x) => x.id === p.id) + 1).padStart(2, '0')}</span>
                 <strong>{p.title}</strong>
                 <span class="m">{p.minutes} 分鐘</span>
                 <span class="d">{p.desc}</span>

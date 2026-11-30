@@ -40,7 +40,7 @@ const publicRoles = Object.fromEntries(
 
     <div data-player hidden>
       <div class="mx-toolbar">
-        <p class="who" data-who></p>
+        <p class="who"><span data-who></span><span class="mx-live-dot" data-live-dot hidden></span></p>
         <div class="tools">
           <button type="button" data-cover-btn>蓋住畫面</button>
           <button type="button" data-switch>換角色</button>
@@ -113,6 +113,25 @@ const publicRoles = Object.fromEntries(
     </div>
   </div>
 
+  <!-- 即時連線：DM 開始小劇場同步、「猜，還是問？」、有人約你私聊時，從底部出現 -->
+  <div class="mx-live" data-live hidden>
+    <div class="mx-sheet" data-sheet hidden role="region" aria-label="即時提示" aria-live="polite">
+      <div class="mx-sheet-head">
+        <p class="k" data-sheet-title></p>
+        <button type="button" data-sheet-close>收起</button>
+      </div>
+      <div data-sheet-body></div>
+    </div>
+    <div class="mx-live-bar" data-live-bar hidden>
+      <p class="now" data-live-now role="status"></p>
+      <div class="tools">
+        <button type="button" data-live-jump hidden>跳到這句</button>
+        <button type="button" data-sheet-reopen hidden>打開</button>
+        <button type="button" class="btn-primary" data-chat-open hidden>約私聊</button>
+      </div>
+    </div>
+  </div>
+
   <script type="application/json" id="mx-sealed" set:html={JSON.stringify(payload)} />
   <script type="application/json" id="mx-roles" set:html={JSON.stringify(publicRoles)} />
   <script type="application/json" id="mx-host" set:html={JSON.stringify({ hosts, hostGender })} />
@@ -130,6 +149,8 @@ const publicRoles = Object.fromEntries(
 <script>
   import { open, actKey, norm, cryptoReady } from '../../scripts/mystery/crypto.js';
   import { fillHost } from '../../scripts/mystery/host.js';
+  import { liveDb } from '../../data/live.js';
+  import { connectLive, TS, newId, chatAsks } from '../../scripts/mystery/live.js';
 
   const $ = (s, el = document) => el.querySelector(s);
   const data = JSON.parse($('#mx-sealed').textContent);
@@ -241,6 +262,7 @@ const publicRoles = Object.fromEntries(
     $('[data-role-cover-blurb]').textContent = r.blurb;
     document.title = `${r.name}的劇本・沒寄出的信`;
     showAct(1, act1.html);
+    startLive(act1.room);
     $('[data-entry]').hidden = true;
     $('[data-player]').hidden = false;
 
@@ -359,6 +381,341 @@ const publicRoles = Object.fromEntries(
     $('[data-uncover]').focus();
   });
   $('[data-uncover]').addEventListener('click', () => (cover.hidden = true));
+
+  // ---------- 即時連線 ----------
+  // DM 控制台的「連線」分頁按下去，所有手機一起動：小劇場演到哪一句、輪到誰、猜，還是問？、約私聊。
+  // 沒有網路也沒關係，劇本照樣能讀，只是少了這些提醒。
+  let live = null;
+  let L = {};
+  let lastCue = '';
+  let sheetKey = '';
+  let sheetGroup = '';
+  let dismissed = ''; // 收起來的那一張卡片（同一張卡片內容更新時，不會再自己跳出來）
+  let composing = null; // 約私聊的草稿 { to, msg }
+  const nameOf = (id) => roles[id]?.name || '';
+  const escText = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const ROUNDS = ['round1', 'round2'];
+
+  function startLive(room) {
+    if (!liveDb || !room || live || !('EventSource' in window)) return;
+    live = connectLive({
+      db: liveDb,
+      room,
+      onData: (d) => {
+        L = d || {};
+        renderLive();
+      },
+      onStatus: (st) => {
+        const dot = $('[data-live-dot]');
+        dot.hidden = false;
+        dot.className = `mx-live-dot${st === 'on' ? ' is-on' : st === 'retry' ? ' is-retry' : ''}`;
+        dot.textContent = st === 'on' ? '已連線' : st === 'retry' ? '重新連線中' : '沒有連線';
+      },
+    });
+    const beat = () => live.set(`online/${role}`, TS);
+    beat();
+    setInterval(beat, 30_000);
+    document.addEventListener('visibilitychange', () => !document.hidden && beat());
+  }
+
+  const buzz = (pattern) => {
+    try {
+      navigator.vibrate?.(pattern);
+    } catch {
+      /* iPhone 不支援震動，用畫面閃一下 */
+    }
+    const bar = $('[data-live-bar]');
+    bar.classList.remove('flash');
+    void bar.offsetWidth;
+    bar.classList.add('flash');
+  };
+
+  // 小劇場同步時，那一段可能還在「停在這裡」後面：自動幫他打開到那一段
+  function reveal(el) {
+    const actEl = el.closest('[data-act]');
+    if (!actEl) return;
+    const n = Number(actEl.dataset.act);
+    const chunk = el.closest('[data-chunk]');
+    const k = chunk ? Number(chunk.dataset.chunk) : 0;
+    for (let i = 1; i <= k; i++) openChunk(actEl, n, i);
+    if (k > (state.breaks?.[n] || 0)) {
+      state.breaks = { ...(state.breaks || {}), [n]: k };
+      save(state);
+    }
+    actEl.open = true;
+  }
+
+  const findHeading = (text) => [...document.querySelectorAll('[data-player] .mx-script h3')].find((h) => h.textContent.trim() === text);
+
+  // 現在演到的那一句（或輪到誰的那個段落）
+  function cueTarget(cue) {
+    if (!cue) return null;
+    if (cue.kind === 'scene') {
+      const sc = $(`[data-player] [data-scene="${cue.id}"]`);
+      return sc ? $(`[data-ln="${cue.line}"]`, sc) || sc : null;
+    }
+    return findHeading(cue.id === 'reunion' ? '重逢的第一句話' : '結局小劇場');
+  }
+
+  function renderCue() {
+    const cue = L.cue;
+    document.querySelectorAll('[data-scene] [data-ln]').forEach((p) => p.classList.remove('is-now', 'is-past'));
+    if (!cue) {
+      lastCue = '';
+      return;
+    }
+    if (cue.kind === 'scene') {
+      const sc = $(`[data-player] [data-scene="${cue.id}"]`);
+      if (sc) {
+        reveal(sc);
+        sc.querySelectorAll('[data-ln]').forEach((p) => {
+          const n = Number(p.dataset.ln);
+          p.classList.toggle('is-past', n < cue.line);
+          p.classList.toggle('is-now', n === cue.line);
+        });
+      }
+    }
+    const key = `${cue.kind}:${cue.id}:${cue.line}:${cue.at}`;
+    if (key === lastCue) return;
+    lastCue = key;
+    const target = cueTarget(cue);
+    if (target) {
+      if (cue.kind !== 'scene') reveal(target);
+      if ($('[data-cover]').hidden) target.scrollIntoView({ behavior: 'smooth', block: cue.kind === 'scene' ? 'center' : 'start' });
+    }
+    if (cue.who === role) buzz([220, 120, 220]);
+    else if (cue.next === role) buzz([90]);
+  }
+
+  function chatList() {
+    return Object.entries(L.chats || {})
+      .map(([id, c]) => ({ id, ...c }))
+      .sort((a, b) => (b.at || 0) - (a.at || 0));
+  }
+
+  function renderBar() {
+    const bar = $('[data-live-bar]');
+    const now = $('[data-live-now]');
+    const cue = L.cue;
+    const round = ROUNDS.includes(L.phase) ? L.phase : null;
+    const chats = chatList();
+    const mine = round ? chats.find((c) => c.from === role && c.round === round) : null;
+    const canChat = !!round && !L.guess && (!mine || mine.state === 'later');
+    let html = '';
+    let cls = '';
+    if (cue) {
+      const missing = cue.kind === 'scene' && !$(`[data-player] [data-scene="${cue.id}"]`);
+      const pos = cue.total ? `${cue.line + 1}/${cue.total}` : '';
+      if (missing) html = `<strong>${escText(cue.title)}</strong><small>這一段在下一幕：請先輸入 DM 唸的密碼</small>`;
+      else if (cue.who === role) {
+        cls = 'is-turn';
+        html = `<strong>輪到你了</strong><small>${escText(cue.title)}　${pos}</small>`;
+      } else if (cue.next === role) {
+        cls = 'is-next';
+        html = `<strong>下一句是你</strong><small>${escText(cue.title)}・現在：${escText(nameOf(cue.who) || '動作')}</small>`;
+      } else html = `${escText(cue.title)}<small>現在：${escText(nameOf(cue.who) || '動作')}　${pos}</small>`;
+    } else if (mine) {
+      const st = { ask: '等他回覆⋯', yes: '他說：好，走吧！', later: '他說：等一下。可以再約別人。' }[mine.state];
+      html = `你約了${escText(nameOf(mine.to))}<small>${st}</small>`;
+    } else if (canChat) {
+      html = `這一輪可以約一個人私聊 3 分鐘<small>${L.phase === 'round1' ? '第一輪' : '第二輪'}</small>`;
+    }
+    const hiddenSheet = !!sheetGroup && sheetGroup === dismissed;
+    if (!html && L.guess) html = '猜，還是問？進行中';
+    if (!html && hiddenSheet) html = '有一張卡片收起來了';
+    bar.classList.toggle('is-turn', cls === 'is-turn');
+    bar.classList.toggle('is-next', cls === 'is-next');
+    now.innerHTML = html;
+    $('[data-live-jump]').hidden = !(cue && cueTarget(cue));
+    $('[data-sheet-reopen]').hidden = !hiddenSheet;
+    $('[data-chat-open]').hidden = !canChat || !!composing;
+    const show = !!html || !$('[data-chat-open]').hidden;
+    bar.hidden = !show;
+    const any = show || !$('[data-sheet]').hidden;
+    $('[data-live]').hidden = !any;
+    document.body.classList.toggle('has-live-bar', any);
+  }
+
+  // 底部卡片：有人約你私聊 > 猜，還是問？ > 自己在約私聊
+  function sheetFor() {
+    const incoming = chatList().find((c) => c.to === role && c.state === 'ask');
+    if (incoming) {
+      const ask = chatAsks[incoming.msg];
+      return {
+        group: `in:${incoming.id}`,
+        key: `in:${incoming.id}`,
+        title: '有人約你私聊',
+        html: `<p class="big">${escText(nameOf(incoming.from))}想找你私聊 3 分鐘</p>${ask ? `<p>「${escText(ask)}」</p>` : ''}
+          <div class="row"><button type="button" class="btn-primary" data-chat-reply="yes" data-id="${incoming.id}">好，走吧</button><button type="button" data-chat-reply="later" data-id="${incoming.id}">等一下</button></div>`,
+        buzz: true,
+      };
+    }
+    const g = L.guess;
+    if (g) {
+      const guesses = L.guesses || {};
+      const others = Object.keys(roles).filter((id) => id !== g.target);
+      const count = others.filter((id) => guesses[id]).length;
+      const tname = escText(nameOf(g.target));
+      if (g.stage === 'shown') {
+        const list = others
+          .filter((id) => guesses[id])
+          .map((id) => `<li class="${id === role ? 'is-mine' : ''}"><span class="by">${escText(nameOf(id))}猜</span>${escText(guesses[id].text)}</li>`)
+          .join('');
+        return {
+          group: `shown:${g.at}`,
+          key: `shown:${g.target}:${JSON.stringify(guesses)}`,
+          title: '猜，還是問？',
+          html: `<p class="big">大家猜${tname}最怕的是⋯⋯</p><ul class="mx-guesses">${list || '<li>沒有人寫</li>'}</ul>
+            <p class="muted small">${g.target === role ? '接下來大家只能問你一個問題。聽完，照劇本說出你的答案（在第一幕「這一輪你可以做的事」）。' : `接下來，大家只能問${tname}一個問題，要用開放式的問法。看看是猜的準，還是問的準。`}</p>`,
+        };
+      }
+      if (g.target === role) {
+        return {
+          group: `me:${g.at}`,
+          key: `me:${count}`,
+          title: '猜，還是問？',
+          html: `<p class="big">大家正在猜：你最怕的是什麼？</p><p>已經有 ${count}/${others.length} 個人寫好了。等一下大家只能問你一個問題，你照劇本回答就好（答案在第一幕「這一輪你可以做的事」）。</p>`,
+          buzz: true,
+        };
+      }
+      const mineG = guesses[role];
+      if (mineG) {
+        return {
+          group: `wait:${g.at}`,
+          key: `wait:${g.target}:${count}:${mineG.text}`,
+          title: '猜，還是問？',
+          html: `<p class="big">已送出</p><p>你猜${tname}最怕的是：「${escText(mineG.text)}」</p><p class="muted small">已經有 ${count}/${others.length} 個人寫好了。等 DM 公開大家的猜測。</p>
+            <div class="row"><button type="button" data-guess-edit>改一下</button></div>`,
+        };
+      }
+      return {
+        group: `input:${g.at}`,
+        key: `input:${g.target}`,
+        title: '猜，還是問？',
+        html: `<p class="big">先猜猜看：${tname}最怕的是什麼？</p><p class="muted small">偷偷寫，別人現在看不到。等 DM 公開時，大家才會一起看到。</p>
+          <label class="visually-hidden" for="mx-guess">我的猜測</label>
+          <textarea id="mx-guess" maxlength="80" rows="2" placeholder="例如：他最怕⋯⋯"></textarea>
+          <div class="row"><button type="button" class="btn-primary" data-guess-send>送出</button></div>
+          <p class="mx-error" data-guess-error role="status"></p>`,
+        buzz: true,
+        focus: '#mx-guess',
+      };
+    }
+    if (composing) {
+      const round = ROUNDS.includes(L.phase) ? L.phase : null;
+      const busy = new Set(
+        chatList()
+          .filter((c) => c.round === round && c.state === 'yes')
+          .flatMap((c) => [c.from, c.to]),
+      );
+      const people = Object.keys(roles)
+        .filter((id) => id !== role)
+        .map(
+          (id) =>
+            `<button type="button" data-chat-to="${id}" aria-pressed="${composing.to === id}">${escText(nameOf(id))}${busy.has(id) ? '<small>正在私聊</small>' : ''}</button>`,
+        )
+        .join('');
+      const asks = chatAsks.map((t, i) => `<button type="button" data-chat-msg="${i}" aria-pressed="${composing.msg === i}">${escText(t)}</button>`).join('');
+      return {
+        group: 'compose',
+        key: `compose:${composing.to}:${composing.msg}:${[...busy].join(',')}`,
+        title: '約私聊（3 分鐘）',
+        html: `<p>想約誰？</p><div class="picks">${people}</div><p>說一句（可以不選）</p><div class="picks">${asks}</div>
+          <div class="row"><button type="button" class="btn-primary" data-chat-send${composing.to ? '' : ' disabled'}>送出邀請</button><button type="button" data-chat-cancel>取消</button></div>`,
+      };
+    }
+    return null;
+  }
+
+  function renderSheet() {
+    const sheet = $('[data-sheet]');
+    const s = sheetFor();
+    if (!s) {
+      sheetKey = '';
+      sheetGroup = '';
+      sheet.hidden = true;
+      return;
+    }
+    if (s.key !== sheetKey) {
+      // 內容變了才重畫；同一張卡片不重畫，打到一半的字才不會不見
+      const isNew = s.group !== sheetGroup;
+      sheetKey = s.key;
+      sheetGroup = s.group;
+      $('[data-sheet-title]').textContent = s.title;
+      $('[data-sheet-body]').innerHTML = s.html;
+      if (isNew && s.buzz && dismissed !== s.group) buzz([120, 80, 120]);
+      if (isNew && s.focus) setTimeout(() => $(s.focus)?.focus({ preventScroll: true }), 50);
+    }
+    sheet.hidden = s.group === dismissed;
+    $('[data-sheet-close]').textContent = s.group === 'compose' ? '取消' : '收起';
+  }
+
+  function renderLive() {
+    if (!role) return;
+    renderCue();
+    renderSheet();
+    renderBar();
+  }
+
+  async function sendGuess() {
+    const box = $('#mx-guess');
+    const text = box.value.trim().slice(0, 80);
+    if (!text) {
+      $('[data-guess-error]').textContent = '先寫一句你的猜測。';
+      return;
+    }
+    const ok = await live.set(`guesses/${role}`, { text, at: TS });
+    if (!ok) $('[data-guess-error]').textContent = '送不出去，請檢查網路再試一次。';
+  }
+
+  document.addEventListener('click', async (e) => {
+    const t = e.target.closest('button');
+    if (!t || !live) return;
+    if (t.hasAttribute('data-sheet-close')) {
+      if (sheetGroup === 'compose') composing = null;
+      else dismissed = sheetGroup;
+      renderLive();
+    } else if (t.hasAttribute('data-sheet-reopen')) {
+      dismissed = '';
+      renderLive();
+    } else if (t.hasAttribute('data-live-jump')) {
+      cueTarget(L.cue)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else if (t.hasAttribute('data-guess-send')) {
+      sendGuess();
+    } else if (t.hasAttribute('data-guess-edit')) {
+      const old = L.guesses?.[role]?.text || '';
+      await live.remove(`guesses/${role}`);
+      setTimeout(() => {
+        const box = $('#mx-guess');
+        if (box) box.value = old;
+      }, 400);
+    } else if (t.hasAttribute('data-chat-open')) {
+      composing = { to: null, msg: null };
+      dismissed = '';
+      renderLive();
+    } else if (t.dataset.chatTo) {
+      composing = { ...composing, to: t.dataset.chatTo };
+      renderLive();
+    } else if (t.dataset.chatMsg) {
+      const m = Number(t.dataset.chatMsg);
+      composing = { ...composing, msg: composing.msg === m ? null : m };
+      renderLive();
+    } else if (t.hasAttribute('data-chat-cancel')) {
+      composing = null;
+      renderLive();
+    } else if (t.hasAttribute('data-chat-send')) {
+      if (!composing?.to) return;
+      const body = { from: role, to: composing.to, round: L.phase || '', state: 'ask', at: TS };
+      if (composing.msg !== null && composing.msg !== undefined) body.msg = composing.msg;
+      t.disabled = true;
+      const ok = await live.set(`chats/${newId()}`, body);
+      if (ok) composing = null;
+      else t.disabled = false;
+      renderLive();
+    } else if (t.dataset.chatReply) {
+      await live.update(`chats/${t.dataset.id}`, { state: t.dataset.chatReply });
+    }
+  });
 
   // 換角色：按兩次才清掉，避免誤按
   const sw = $('[data-switch]');
