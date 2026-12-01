@@ -891,3 +891,19 @@ body.has-live-bar {
 .mx-guesses li.is-mine {
   background: var(--gold-soft);
 }
+
+/* 玩家頁最下面：重新開始一場 */
+.mx-restart {
+  margin: 28px 0 8px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.mx-restart button {
+  min-height: 44px;
+  padding: 0.5em 1.2em;
+}
+.mx-restart p {
+  margin: 8px auto 0;
+  max-width: 32em;
+}

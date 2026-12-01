@@ -103,6 +103,11 @@ const publicRoles = Object.fromEntries(
           <ol class="mx-rules">{mystery.rules.map((r) => <li set:html={inline(r)} />)}</ol>
         </div>
       </details>
+
+      <div class="mx-restart">
+        <button type="button" data-restart>重新開始一場</button>
+        <p class="muted small">角色不變，清掉這支手機上讀到哪裡、解開的幕、選的結局和筆記，從第一幕開頭重新讀。按兩次才會清掉。</p>
+      </div>
     </div>
   </section>
 
@@ -762,6 +767,31 @@ const publicRoles = Object.fromEntries(
     }
     state = {};
     save(state);
+    location.reload();
+  });
+
+  // 重新開始一場：角色不變，清掉這支手機上的進度（讀到哪裡、第二三幕的密碼、選的結局、筆記）；按兩次才清
+  const rs = $('[data-restart]');
+  let rsArmed = false;
+  rs.addEventListener('click', () => {
+    if (!rsArmed) {
+      rsArmed = true;
+      rs.textContent = '確定要重新開始？再按一次';
+      setTimeout(() => {
+        rsArmed = false;
+        rs.textContent = '重新開始一場';
+      }, 3000);
+      return;
+    }
+    try {
+      if (role) localStorage.removeItem(`aod:mystery:notes:${role}`);
+    } catch {
+      /* ignore */
+    }
+    state = { code: state.code, acts: {}, picks: {}, host: state.host };
+    save(state);
+    history.scrollRestoration = 'manual';
+    scrollTo(0, 0);
     location.reload();
   });
 </script>

@@ -95,14 +95,14 @@ export const mystery = {
   // 流程：id 對應 DM 稿（private/沒寄出的信/dm.mjs 的 phases）。part 是首頁用的四大段
   phases: [
     { id: 'open', part: 'in', title: '入場與開場', minutes: 6, desc: '老闆一開門就是戲裡的人；說明安全手勢，發名牌' },
-    { id: 'read1', part: 'in', title: '讀第一幕：你是誰', minutes: 5, desc: '用手機讀自己的劇本：你是誰、你是什麼樣的人、你和每個人的故事；讀到「停在這裡」就停' },
+    { id: 'read1', part: 'in', title: '讀第一幕：你是誰', minutes: 7, desc: '用手機讀自己的劇本：今天的你、你是什麼樣的人、你和每個人的故事；讀到「停在這裡」就停' },
     { id: 'intro', part: 'in', title: '重逢：自我介紹', minutes: 6, desc: '社長拿著十年前的點名簿點名，每個人站起來說重逢的第一句話、介紹自己，再點一杯當年的飲料' },
     { id: 'icebreak', part: 'in', title: '角色破冰：三個遊戲', minutes: 14, desc: '早起排排站、你還記得嗎？、合照還原。每個遊戲都要開口問別人才玩得下去' },
     { id: 'read1b', part: 'in', title: '讀第一幕（下）', minutes: 6, desc: '老闆說「請繼續回憶」，按「繼續讀」：你的故事、你的秘密，和被問到才說的事' },
     { id: 'reunion', part: 'play', title: '打開膠囊', minutes: 5, desc: '一起解開膠囊的密碼鎖，第七封信被唸出來' },
     { id: 'round1', part: 'play', title: '第一輪：熱可可與小劇場', minutes: 20, desc: '小劇場「雪山的清晨」，演完每個人照劇本去找人、問問題；「猜，還是問？」；大家聊十年後的感情近況；私聊' },
     { id: 'read2', part: 'play', title: '讀第二幕', minutes: 6, desc: '想起畢業那天的事，和手機裡那則沒傳出去的訊息' },
-    { id: 'round2', part: 'play', title: '第二輪：小劇場與搜證', minutes: 22, desc: '小劇場「十年前那一架」，演完每個人都有自己要去做的事；新的線索、搜證、私聊' },
+    { id: 'round2', part: 'play', title: '第二輪：小劇場與搜證', minutes: 20, desc: '小劇場「十年前那一架」，演完每個人都有自己要去做的事；新的線索、搜證、私聊' },
     { id: 'restore', part: 'end', title: '還原', minutes: 6, desc: '不投票，大家一起把十年前的故事拼起來' },
     { id: 'act3', part: 'end', title: '第三幕：送出，與結局', minutes: 18, desc: '讀十年前寫給自己的信；輪流把那則沒傳出去的訊息，唸給桌邊的那個人聽；最後三對角色互相告白' },
     { id: 'debrief', part: 'self', title: '出戲', minutes: 6, desc: '放下名牌，說出「我不是〇〇，我是＿＿」' },
