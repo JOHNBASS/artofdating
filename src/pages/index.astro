@@ -134,6 +134,9 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
       /* 填滿剩下空間的區塊（照片、清單）至少是自己內容的高度，不會被壓扁而溢出 */
       main > section.section:not(.hero):not([data-moment="photo-chapters"]) > .wrap > .fill { flex: 1 0 auto; }
     }
+    /* 英雄區照片上的 3D 細雪與信（src/scripts/three/hero-scene.js）：疊在照片上、浮動小卡下面，不擋點擊 */
+    .hero3d { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 1.6s ease; }
+    .hero3d.is-on { opacity: 1; }
     /* 列表的說明是要讀的字：16px、墨色 */
     .rows__name .desc { display: block; margin-top: var(--s-1); font-weight: 400; color: var(--ink); }
     /* 如果你：兩組各三句，照片在右邊 */
@@ -787,6 +790,7 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
 
   <script>
     import { track } from '../scripts/track.js';
+    import { canUse3D, whenIdle } from '../scripts/three/can-use.js';
 
     // 近期場次：建置時放進所有還能報名的場次，打開網頁時再把過了報名截止時間的藏起來；
     // 全部都藏起來時，顯示「下一場劇本殺還在準備中」
@@ -801,5 +805,12 @@ const arrow = '<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path
     document.querySelectorAll<HTMLAnchorElement>('[data-signup]').forEach((a) =>
       a.addEventListener('click', () => track('signup_click', { from: a.dataset.signup, link_url: a.href })),
     );
+
+    // 英雄區照片上的 3D 細雪與飄浮的信（three.js）：頁面載完、瀏覽器有空才載入；
+    // 減少動態效果、省流量、沒有 WebGL 的瀏覽器就只看照片
+    const heroMedia = document.querySelector<HTMLElement>('.hero .hero__media');
+    if (heroMedia && canUse3D()) {
+      whenIdle(() => import('../scripts/three/hero-scene.js').then((m) => m.mountHeroScene(heroMedia)).catch(() => {}));
+    }
   </script>
 </Landing>

@@ -156,6 +156,13 @@ const publicRoles = Object.fromEntries(
   import { fillHost } from '../../scripts/mystery/host.js';
   import { liveDb } from '../../data/live.js';
   import { connectLive, TS, newId, chatAsks } from '../../scripts/mystery/live.js';
+  import { canUse3D } from '../../scripts/three/can-use.js';
+
+  // 解開第二、三幕時的 3D「打開時光膠囊」（three.js）。開始輸入密碼時先在背景載入，按「打開」時就不用等；
+  // 減少動態效果、省流量、沒有 WebGL 的手機直接看劇本
+  const use3D = canUse3D();
+  let capsule = null;
+  const loadCapsule = () => (capsule ||= import('../../scripts/three/capsule-scene.js').catch(() => null));
 
   const $ = (s, el = document) => el.querySelector(s);
   const data = JSON.parse($('#mx-sealed').textContent);
@@ -325,6 +332,7 @@ const publicRoles = Object.fromEntries(
   });
 
   document.querySelectorAll('[data-act-form]').forEach((form) => {
+    if (use3D) $('input', form).addEventListener('focus', loadCapsule, { once: true });
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const el = form.closest('[data-act]');
@@ -346,7 +354,10 @@ const publicRoles = Object.fromEntries(
       save(state);
       showAct(n, v.html);
       document.querySelectorAll('[data-act]').forEach((d) => (d.open = d === el));
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      // 劇本已經在下面準備好了；動畫播完（或被跳過）淡出，就直接看到這一幕
+      const scene = use3D ? await loadCapsule() : null;
+      if (scene) await scene.playCapsule({ label: actName(n) });
     });
   });
 
